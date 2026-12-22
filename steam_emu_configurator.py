@@ -3031,7 +3031,7 @@ def get_supported_languages(game_info: SteamGameInfo | GHGameInfo,
     if isinstance(game_info, GHGameInfo):
         logger.info("Found GH package info, returning list of languages...")
 
-        if game_info.Languages is None:
+        if len(game_info.Languages) == 0:
             return None
         else:
             return set(game_info.Languages)
