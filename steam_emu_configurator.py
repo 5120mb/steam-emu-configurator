@@ -186,49 +186,43 @@ def error_sink(message):
 
 def _build_emu_config_args(parser: AdvancedArgumentParser) -> None:
     emu_group = parser.add_argument_group(
-        advanced=True,
-        title="Emulator Config",
-        description=dedent(
-            """
-                        --------------------------------------
-                        
-                        You should carefully read the help for each argument and understand the default values.
-                        
-                        Using these arguments switches the default to the opposite value for the ones that are 
-                        Enable/Disable,
-                        the name of the arguments don't necessarily represent the action each will perform, the name is
-                        simply a copy of the original option name in the ini files.
-                        
-                        So if an option default is Enable then using the argument will Disable the option even if the 
-                        argument
-                        name doesn't describe it will switch off anything.
-                        
-                        i.e.: Using --ec--main--general--new-app-ticket will disable the `new-app-ticket` option 
-                        because the 
-                        default is to enable it.
-                        
-                        We do not validate any path whatsoever.
-                        
-                        About the User config:
-                        
-                        This app, if the --add-user-config is used, creates a user config with only the language 
-                        defined.
-                        If any argument related to the user-config is given then it will replace this behavior and 
-                        the given user 
-                        config data will be created. In this case the language can be left unspecified to use the one 
-                        the app 
-                        automatically calculates, otherwise that will also be overridden even.
-                        
-                        The language this app calculated will only be added if --add-user-config is used. In any 
-                        other case 
-                        either the one the user specifies is used or is simply not defined. 
-                        
-                        No user-related emu config uses the default value when the appropiate argument is not used, 
-                        only the specified options are included in the ini file.
-                        
-                        --------------------------------------
-                        """,
-        ),
+            advanced=True,
+            title="Emulator Config",
+            description=dedent(
+                    """
+                    --------------------------------------
+
+                    You should carefully read the help for each argument and understand the default values.
+
+                    Using these arguments switches the default to the opposite value for the ones that are 
+                    Enable/Disable.
+                    The name of the arguments don't necessarily represent the action each will perform, the name is
+                    simply a copy of the original option name in the ini files.
+
+                    If an option's default is Enable then using the argument will Disable the option even if the 
+                    argument's name doesn't describe it will switch off anything.
+
+                    i.e.: Using --ec--main--general--new-app-ticket will disable the `new-app-ticket` option because the
+                    default is to enable it.
+
+                    No specified path is validated. Make sure you use the correct values.
+
+                    About the User config:
+                    
+                    Use --add-user-config to create a user config containing the language detected by this app.
+
+                    If you provide any --ec--user--... options, those settings are included in the user config. 
+                    Settings you do not specify are left out, their default values are not added.
+
+                    If you use --add-user-config and do not specify a language, the app adds its detected language.
+                    If you specify a language, your value is used instead.
+
+                    Without --add-user-config, the app does not add its detected language. In this case a language is
+                    included only if you specify one.
+
+                    --------------------------------------
+                    """,
+            ),
     )
 
     # region App Config
