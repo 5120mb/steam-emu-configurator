@@ -1615,15 +1615,24 @@ def start_configuration(app_config: MinAppConfig,
                 logger.critical("An error occurred in the achievements thread, aborting...")
                 sys.exit(4)
 
-        if (app_config.compress_config
-            and runtime_data.directory_to_compress is not None
-            and app_config.compressed_filename is not None):
-            compress_config(
-                directory_to_compress=runtime_data.directory_to_compress,
-                game_dir=app_config.game_dir,
-                tools_path=app_config.tools_path,
-                compressed_filename=app_config.compressed_filename,
-            )
+        if app_config.compress_config:
+            if runtime_data.directory_to_compress is not None:
+                if app_config.compressed_filename is not None:
+                    compress_config(
+                        directory_to_compress=runtime_data.directory_to_compress,
+                        tools_path=app_config.tools_path,
+                        compressed_filename=app_config.compressed_filename,
+                    )
+            elif app_config.game_dir is not None:
+                logger.warning(
+                    "Can only compress configuration if --package-dir has been used or if --game-dir is used "
+                    "with --output-dir. Not compressing.",
+                )
+            else:
+                logger.warning(
+                    "The output directory is the package directory. Choose a separate "
+                    "--output-dir or use --output-dir-is-base. Not compressing.",
+                )
     else:
         logger.info("Configured to only rename.")
 
@@ -4569,20 +4578,8 @@ def get_extra_name_info(supported_languages: set[str] | None,
 
 
 def compress_config(directory_to_compress: str,
-                    game_dir: str | None,
                     tools_path: str,
                     compressed_filename: str) -> None:
-    if directory_to_compress is None:
-        if game_dir is not None:
-            logger.warning(
-                "Can only compress configuration if --package-dir has been used or if --game-dir is used "
-                "with --output-dir. Not compressing.",
-            )
-            return
-        else:
-            logger.error("Not compressing.")
-            return
-
     logger.info("Compressing configuration...")
 
     sevenzip_path: str | None = ensure_sevenzip(tools_path=tools_path)
