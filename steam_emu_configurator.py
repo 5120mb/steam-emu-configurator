@@ -2679,7 +2679,7 @@ def get_steam_game_info(appid: str,
         logger.critical("Couldn't retrieve game information.")
         sys.exit(1)
     except HTTPError as err:
-        if err.response.status_code == 404:
+        if err.response is not None and err.response.status_code == 404:
             logger.error("Game information not found.")
             return None
         else:
@@ -2895,7 +2895,7 @@ def download_stat_info(appid: str,
         logger.critical(f"Couldn't retrieve stats information for {language}.")
         sys.exit(1)
     except HTTPError as err:
-        if err.response.status_code == 404:
+        if err.response is not None and err.response.status_code == 404:
             logger.error(f"Stats information for {language} not found.")
             sys.exit(1)
         else:
@@ -4231,7 +4231,7 @@ def get_dlc_info_from_steam(appid: str,
             ),
         )
     except HTTPError as err:
-        if err.response.status_code == 404:
+        if err.response is not None and err.response.status_code == 404:
             logger.error("DLC information not found.")
         else:
             logger.error("An error occurred retrieving the DLC information.")

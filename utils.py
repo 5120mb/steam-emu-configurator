@@ -933,6 +933,9 @@ def get_with_retry(url: str,
         try:
             get_response.raise_for_status()
         except HTTPError as err:
+            if err.response is None:
+                raise
+
             if tries == max_tries:
                 logger.error(f"Failed to get response from {url}. HTTP error code: {err.response.status_code}")
                 logger.opt(exception=True).debug("Traceback:")
