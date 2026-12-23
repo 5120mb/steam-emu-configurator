@@ -3342,9 +3342,8 @@ def download_achievements(stat_info: SteamStatInfo,
     sanitized_achievements: list[AchievementInfo] = []
 
     if (
-        stat_info.game is None
-        or stat_info.game.availableGameStats.achievements is None
-        or len(stat_info.game.availableGameStats.achievements) == 0
+            stat_info.game.availableGameStats.achievements is None or
+            len(stat_info.game.availableGameStats.achievements) == 0
     ):
         if base_game:
             logger.warning("No achievements found.")
@@ -3604,7 +3603,7 @@ def get_stats_from_steam(stat_info: SteamStatInfo) -> set[GameStat] | None:
     global unnamed_stat_counter
     logger.info("Getting stats from Steam...")
 
-    if stat_info.game is None or stat_info.game.availableGameStats.stats is None:
+    if stat_info.game.availableGameStats.stats is None:
         logger.warning("Game has no available stats.")
         return None
 
