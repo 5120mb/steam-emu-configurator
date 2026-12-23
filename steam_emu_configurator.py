@@ -3613,10 +3613,10 @@ def get_stats_from_steam(stat_info: SteamStatInfo) -> set[GameStat] | None:
     for stat_entry in stat_info.game.availableGameStats.stats:
         stat_entry_name = stat_entry.name
 
-        if stat_entry_name is None:
+        if stat_entry_name == "":
             stat_entry_name = stat_entry.displayName
 
-            if stat_entry_name is None:
+            if stat_entry_name is None or stat_entry_name == "":
                 unnamed_stat_counter += 1
                 stat_entry_name = f"unnamed_stat_{unnamed_stat_counter}"
             else:
