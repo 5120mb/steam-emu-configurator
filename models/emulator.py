@@ -1,10 +1,17 @@
 import secrets
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+)
 
 from custom_types.common import KeyComboStr
-from models.common import AllowExtraBaseModel, AllowExtraStrBaseModel
+from models.common import (
+    AllowExtraBaseModel,
+    AllowExtraStrBaseModel,
+)
 
 INT_MAX: int = 2_147_483_647
 

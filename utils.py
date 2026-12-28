@@ -9,19 +9,29 @@ import sys
 import tempfile
 import time
 from argparse import Namespace
-from datetime import datetime, timedelta
+from datetime import (
+    datetime,
+    timedelta,
+)
 from email.utils import parsedate_to_datetime
 from http.client import RemoteDisconnected
 from pathlib import Path
 from subprocess import Popen
 from tempfile import mkdtemp
-from typing import Callable, Iterable, overload
+from typing import (
+    Callable,
+    Iterable,
+    overload,
+)
 
 from PIL import Image
 from loguru import logger
 from packaging.version import Version
 from pydantic_core import ErrorDetails
-from requests import HTTPError, Response
+from requests import (
+    HTTPError,
+    Response,
+)
 
 from common import (
     CACHE_DELETING_SIGNAL,
@@ -64,7 +74,8 @@ from models.emulator_user_provided import (
 from models.parsed_emulator_user_provided import (
     ParsedUserProvidedEmuConfigApp,
     ParsedUserProvidedEmuConfigMain,
-    ParsedUserProvidedEmuConfigOverlay, ParsedUserProvidedEmuConfigUser,
+    ParsedUserProvidedEmuConfigOverlay,
+    ParsedUserProvidedEmuConfigUser,
 )
 
 
@@ -114,10 +125,12 @@ def search_for_package_file(directory: str) -> str | None:
     return compressed_file
 
 
-def list_compressed_file_content(sevenzip_path: str,
-                                 compressed_file_path: str,
-                                 patterns: Iterable[str],
-                                 archive_password: str | None = "") -> str | None:
+def list_compressed_file_content(
+    sevenzip_path: str,
+    compressed_file_path: str,
+    patterns: Iterable[str],
+    archive_password: str | None = "",
+) -> str | None:
     """
     List the contents of a compressed package file matching the provided wildcard patterns.
 
@@ -160,11 +173,13 @@ def list_compressed_file_content(sevenzip_path: str,
     return sevenzip_output.strip()
 
 
-def extract_compressed_file_content(sevenzip_path: str,
-                                    compressed_file_path: str,
-                                    file_list: Iterable[str],
-                                    archive_password: str | None = "",
-                                    output_path: str | None = None) -> str | None:
+def extract_compressed_file_content(
+    sevenzip_path: str,
+    compressed_file_path: str,
+    file_list: Iterable[str],
+    archive_password: str | None = "",
+    output_path: str | None = None,
+) -> str | None:
     """
     Extract the compressed file contents to the specified directory or a temp dir if not specified.
 
@@ -220,10 +235,12 @@ def extract_compressed_file_content(sevenzip_path: str,
     return extract_dir
 
 
-def compress_directory_content(sevenzip_path: str,
-                               output_path: str,
-                               directory_to_compress: str,
-                               exclude_pattern: str | None = None) -> bool:
+def compress_directory_content(
+    sevenzip_path: str,
+    output_path: str,
+    directory_to_compress: str,
+    exclude_pattern: str | None = None,
+) -> bool:
     """
     Compress directory content (not the directory itself) into a .7z file to the specified output path.
     The directory content is removed once the compressed file is created successfully.
@@ -340,9 +357,11 @@ def extract_paths_from_7z_listing(sevenzip_output: str) -> list[str]:
     return found_files
 
 
-def get_emulator(tools_path: str,
-                 check_version: int | None,
-                 current_version: str | None = None) -> bool:
+def get_emulator(
+    tools_path: str,
+    check_version: int | None,
+    current_version: str | None = None,
+) -> bool:
     logger.info("Downloading emulator...")
 
     response = get_with_retry(url=EMULATOR_URL, allow_redirects=True)
@@ -671,8 +690,10 @@ def update_emulator(tools_path: str) -> bool:
         os.remove(emulator_lock_file)
 
 
-def sanitize_name(name: str,
-                  do_not_use_unicode: bool = False) -> str:
+def sanitize_name(
+    name: str,
+    do_not_use_unicode: bool = False,
+) -> str:
     logger.info(f"Sanitizing name: {name}")
     logger.debug(f"Detected OS: {SYSTEM_PLATFORM}")
 
@@ -713,8 +734,10 @@ def sanitize_name(name: str,
     return name
 
 
-def pad_filename(filename: str,
-                 parent_path: str = "") -> str:
+def pad_filename(
+    filename: str,
+    parent_path: str = "",
+) -> str:
     logger.info(f"Padding filename... {filename}")
     pad_number = 1
 
@@ -734,8 +757,10 @@ def pad_filename(filename: str,
     return filename
 
 
-def pad_directory(dirname: str,
-                  parent_path: str = "") -> str:
+def pad_directory(
+    dirname: str,
+    parent_path: str = "",
+) -> str:
     logger.info(f"Padding directory: {dirname}")
 
     pad_number = 1
@@ -786,9 +811,11 @@ def process_errors(error_details: list[ErrorDetails]) -> str:
     return msg
 
 
-def _handle_ro(func: Callable[..., object],
-               path: str,
-               exc_info: BaseException):
+def _handle_ro(
+    func: Callable[..., object],
+    path: str,
+    exc_info: BaseException,
+):
     if not isinstance(exc_info, PermissionError):
         raise exc_info
 
@@ -820,8 +847,10 @@ def remove_readonly_flag(path: os.PathLike | str | bytes) -> os.PathLike | str |
     return path
 
 
-def delete_old_caches(product_name: str,
-                      current_version: str) -> None:
+def delete_old_caches(
+    product_name: str,
+    current_version: str,
+) -> None:
     if "__compiled__" not in globals():
         logger.debug("Not in a compiled environment, skipping deleting old caches.")
         return
@@ -879,8 +908,10 @@ def delete_old_caches(product_name: str,
         os.remove(signal_path)
 
 
-def get_gray_icon_from_normal(color_icon: str,
-                              output_path: str) -> bool:
+def get_gray_icon_from_normal(
+    color_icon: str,
+    output_path: str,
+) -> bool:
     try:
         pil_image = Image.open(color_icon)
         pil_image = pil_image.convert("L")
@@ -905,10 +936,12 @@ def read_file_content(file_path: str) -> str | None:
     return content.strip()
 
 
-def get_with_retry(url: str,
-                   allow_redirects: bool = False,
-                   stream: bool = False,
-                   max_tries: int = 5) -> Response:
+def get_with_retry(
+    url: str,
+    allow_redirects: bool = False,
+    stream: bool = False,
+    max_tries: int = 5,
+) -> Response:
     """
     Perform get request with retry. If the response is 404, the request won't be retried and simply except.
 
@@ -994,8 +1027,10 @@ def get_latest_stored_version(path_to_check: str) -> str:
     return versions[max(versions)]
 
 
-def get_previous_stored_version(path_to_check: str,
-                                version_to_use: str | Version) -> str | None:
+def get_previous_stored_version(
+    path_to_check: str,
+    version_to_use: str | Version,
+) -> str | None:
     versions: dict[Version, str] = {}
     found_previous_version: Version | None = None
 
@@ -1045,28 +1080,34 @@ def check_python_version() -> None:
 
 
 @overload
-def get_gh_asset(*,
-                 name: str,
-                 response: Response,
-                 url: None = None,
-                 is_regex: bool = False) -> str | None:
+def get_gh_asset(
+    *,
+    name: str,
+    response: Response,
+    url: None = None,
+    is_regex: bool = False,
+) -> str | None:
     ...
 
 
 @overload
-def get_gh_asset(*,
-                 name: str,
-                 response: None = None,
-                 url: str,
-                 is_regex: bool = False) -> str | None:
+def get_gh_asset(
+    *,
+    name: str,
+    response: None = None,
+    url: str,
+    is_regex: bool = False,
+) -> str | None:
     ...
 
 
-def get_gh_asset(*,
-                 name: str,
-                 response: Response | None = None,
-                 url: str | None = None,
-                 is_regex: bool = False) -> str | None:
+def get_gh_asset(
+    *,
+    name: str,
+    response: Response | None = None,
+    url: str | None = None,
+    is_regex: bool = False,
+) -> str | None:
     """
     Retrieve a GitHub release asset by name.
 
@@ -1148,10 +1189,12 @@ def get_git_path(tools_path: str) -> str | None:
 
 
 class ProcessResult:
-    def __init__(self,
-                 process: Popen[bytes],
-                 stdout_path: Path,
-                 stderr_path: Path):
+    def __init__(
+        self,
+        process: Popen[bytes],
+        stdout_path: Path,
+        stderr_path: Path,
+    ):
         self.process = process
         self.stdout_path = stdout_path
         self.stderr_path = stderr_path
@@ -1166,8 +1209,10 @@ class ProcessResult:
         return self.stderr_path.read_text()
 
 
-def run_command(cmd: list[str],
-                cwd: str | None = None) -> ProcessResult:
+def run_command(
+    cmd: list[str],
+    cwd: str | None = None,
+) -> ProcessResult:
     stdout_fd, stdout_path = tempfile.mkstemp()
     stderr_fd, stderr_path = tempfile.mkstemp()
 
@@ -1204,17 +1249,21 @@ class GitRepo:
     _repo_path: str
     _repo_url: str | None
 
-    def __init__(self,
-                 git_path: str,
-                 repo_path: str,
-                 repo_url: str | None = None) -> None:
+    def __init__(
+        self,
+        git_path: str,
+        repo_path: str,
+        repo_url: str | None = None,
+    ) -> None:
         self._git_path = git_path
         self._repo_path = repo_path
         self._repo_url = repo_url
 
-    def _git(self,
-             *args: str,
-             cwd: str | None = None) -> ProcessResult:
+    def _git(
+        self,
+        *args: str,
+        cwd: str | None = None,
+    ) -> ProcessResult:
         return run_command(
             [self._git_path, *args],
             cwd=cwd,
@@ -1292,8 +1341,10 @@ def write_last_retrieval_flag(path: str) -> None:
         stream.write(datetime.now().strftime("%Y%m%d"))
 
 
-def custom_copy(src: str,
-                dst: str) -> None:
+def custom_copy(
+    src: str,
+    dst: str,
+) -> None:
     os.makedirs(os.path.dirname(dst), exist_ok=True)
 
     if os.path.isdir(src):
@@ -1302,9 +1353,11 @@ def custom_copy(src: str,
         shutil.copy2(src, remove_readonly_flag(dst))
 
 
-def download_data(download_url: str,
-                  output: str,
-                  set_modtime: bool = True) -> None:
+def download_data(
+    download_url: str,
+    output: str,
+    set_modtime: bool = True,
+) -> None:
     """
     Download data from a URL and save it to a file, optionally setting the original modification time.
     """
@@ -1324,8 +1377,10 @@ def download_data(download_url: str,
                 os.utime(output, times=(parsed_online_mtime, parsed_online_mtime))
 
 
-def extract_xz_file_content(compressed_file_path: str,
-                            output_path: str | None = None) -> str | None:
+def extract_xz_file_content(
+    compressed_file_path: str,
+    output_path: str | None = None,
+) -> str | None:
     """
     Extract the XZ contents to the specified directory or a temp dir if not specified.
 

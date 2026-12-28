@@ -11,7 +11,10 @@ from email.utils import parsedate_to_datetime
 from http.client import RemoteDisconnected
 from re import Match
 from textwrap import dedent
-from typing import Literal, overload
+from typing import (
+    Literal,
+    overload,
+)
 
 import dateparser
 import orjson
@@ -118,8 +121,14 @@ from models.emulator import (
     EmuConfigUserSavesWithOptionals,
     EmuConfigUserWithOptionals,
 )
-from models.game import AchievementInfo, GameStat
-from models.github import GHGameInfo, GHGameStat
+from models.game import (
+    AchievementInfo,
+    GameStat,
+)
+from models.github import (
+    GHGameInfo,
+    GHGameStat,
+)
 from models.parsed_emulator_user_provided import (
     ParsedUserProvidedEmuConfigApp,
     ParsedUserProvidedEmuConfigMain,
@@ -186,43 +195,43 @@ def error_sink(message):
 
 def _build_emu_config_args(parser: AdvancedArgumentParser) -> None:
     emu_group = parser.add_argument_group(
-            advanced=True,
-            title="Emulator Config",
-            description=dedent(
-                    """
-                    --------------------------------------
+        advanced=True,
+        title="Emulator Config",
+        description=dedent(
+            """
+            --------------------------------------
 
-                    You should carefully read the help for each argument and understand the default values.
+            You should carefully read the help for each argument and understand the default values.
 
-                    Using these arguments switches the default to the opposite value for the ones that are 
-                    Enable/Disable.
-                    The name of the arguments don't necessarily represent the action each will perform, the name is
-                    simply a copy of the original option name in the ini files.
+            Using these arguments switches the default to the opposite value for the ones that are 
+            Enable/Disable.
+            The name of the arguments don't necessarily represent the action each will perform, the name is
+            simply a copy of the original option name in the ini files.
 
-                    If an option's default is Enable then using the argument will Disable the option even if the 
-                    argument's name doesn't describe it will switch off anything.
+            If an option's default is Enable then using the argument will Disable the option even if the 
+            argument's name doesn't describe it will switch off anything.
 
-                    i.e.: Using --ec--main--general--new-app-ticket will disable the `new-app-ticket` option because the
-                    default is to enable it.
+            i.e.: Using --ec--main--general--new-app-ticket will disable the `new-app-ticket` option because the
+            default is to enable it.
 
-                    No specified path is validated. Make sure you use the correct values.
+            No specified path is validated. Make sure you use the correct values.
 
-                    About the User config:
-                    
-                    Use --add-user-config to create a user config containing the language detected by this app.
+            About the User config:
+            
+            Use --add-user-config to create a user config containing the language detected by this app.
 
-                    If you provide any --ec--user--... options, those settings are included in the user config. 
-                    Settings you do not specify are left out, their default values are not added.
+            If you provide any --ec--user--... options, those settings are included in the user config. 
+            Settings you do not specify are left out, their default values are not added.
 
-                    If you use --add-user-config and do not specify a language, the app adds its detected language.
-                    If you specify a language, your value is used instead.
+            If you use --add-user-config and do not specify a language, the app adds its detected language.
+            If you specify a language, your value is used instead.
 
-                    Without --add-user-config, the app does not add its detected language. In this case a language is
-                    included only if you specify one.
+            Without --add-user-config, the app does not add its detected language. In this case a language is
+            included only if you specify one.
 
-                    --------------------------------------
-                    """,
-            ),
+            --------------------------------------
+            """,
+        ),
     )
 
     # region App Config
@@ -1433,11 +1442,13 @@ def normalize_language(preferred_language: str) -> str:
     return preferred_language
 
 
-def start_configuration(app_config: MinAppConfig,
-                        cache_opts: CacheOptions,
-                        lang_opts: LanguageOptions,
-                        game_details: GameDetails,
-                        user_provided_emu_config: ParseEmuConfigArgsResult) -> RuntimeData:
+def start_configuration(
+    app_config: MinAppConfig,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+    game_details: GameDetails,
+    user_provided_emu_config: ParseEmuConfigArgsResult,
+) -> RuntimeData:
     logger.info("Starting configuration creation...")
 
     runtime_data = RuntimeData()
@@ -1648,17 +1659,19 @@ def start_configuration(app_config: MinAppConfig,
     return runtime_data
 
 
-def handle_stat_and_achievements(skip_achievements: bool,
-                                 skip_stats: bool,
-                                 appid: str,
-                                 tools_path: str,
-                                 api_key: str,
-                                 output_dir_relations: OutputDirRelations,
-                                 acf_files: set[str] | None,
-                                 use_steam_for_stats: bool,
-                                 fallback_to_steam: bool,
-                                 cache_opts: CacheOptions,
-                                 lang_opts: LanguageOptions) -> tuple[threading.Thread | None, bool]:
+def handle_stat_and_achievements(
+    skip_achievements: bool,
+    skip_stats: bool,
+    appid: str,
+    tools_path: str,
+    api_key: str,
+    output_dir_relations: OutputDirRelations,
+    acf_files: set[str] | None,
+    use_steam_for_stats: bool,
+    fallback_to_steam: bool,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+) -> tuple[threading.Thread | None, bool]:
     stat_info: SteamStatInfo | None = None
     fallback_language_used = lang_opts.fallback_language_used
     if not skip_achievements or not skip_stats:
@@ -1712,11 +1725,13 @@ def handle_stat_and_achievements(skip_achievements: bool,
     return achievements_thread, fallback_language_used
 
 
-def get_appid_and_buildid(game_dir: str | None,
-                          package_dir: str | None,
-                          do_not_ask: bool,
-                          tools_path: str,
-                          archive_password: str | None) -> ExtractOrAskIdsResult:
+def get_appid_and_buildid(
+    game_dir: str | None,
+    package_dir: str | None,
+    do_not_ask: bool,
+    tools_path: str,
+    archive_password: str | None,
+) -> ExtractOrAskIdsResult:
     """
     Retrieve the app ID and build ID from either the game or package directories.
     """
@@ -1753,15 +1768,17 @@ def get_appid_and_buildid(game_dir: str | None,
     }
 
 
-def set_output_directory(package_dir: str | None,
-                         game_dir: str | None,
-                         output_dir: str | None,
-                         output_dir_is_base: bool,
-                         extracted_files_path: str | None,
-                         tried_extracting_package_files: bool,
-                         fail_if_no_dll: bool,
-                         tools_path: str,
-                         archive_password: str | None) -> OutputDirResult:
+def set_output_directory(
+    package_dir: str | None,
+    game_dir: str | None,
+    output_dir: str | None,
+    output_dir_is_base: bool,
+    extracted_files_path: str | None,
+    tried_extracting_package_files: bool,
+    fail_if_no_dll: bool,
+    tools_path: str,
+    archive_password: str | None,
+) -> OutputDirResult:
     if output_dir is None:
         logger.info("Trying to infer output directory...")
         result = get_output_dir(
@@ -1842,9 +1859,11 @@ def set_output_directory(package_dir: str | None,
             }
 
 
-def extract_configuration_package(directory_to_compress: str | None,
-                                  compressed_filename: str,
-                                  tools_path: str) -> None:
+def extract_configuration_package(
+    directory_to_compress: str | None,
+    compressed_filename: str,
+    tools_path: str,
+) -> None:
     if directory_to_compress is None:
         return
 
@@ -1891,10 +1910,12 @@ def get_best_lib_file(lib_locations: list[str]) -> str:
     return lib_locations[0]
 
 
-def get_ids(game_dir: str | None,
-            package_dir: str | None,
-            tools_path: str,
-            archive_password: str | None) -> ExtractIdsResult:
+def get_ids(
+    game_dir: str | None,
+    package_dir: str | None,
+    tools_path: str,
+    archive_password: str | None,
+) -> ExtractIdsResult:
     """
     Search for the app ID and build ID in the package files or the steam_appid.txt file in the game directory.
 
@@ -1948,9 +1969,11 @@ def extract_appid_from_game_dir(game_dir: str) -> str | None:
     return appid
 
 
-def extract_ids_from_package_dir(package_dir: str,
-                                 tools_path: str,
-                                 archive_password: str | None) -> ExtractIdsResult:
+def extract_ids_from_package_dir(
+    package_dir: str,
+    tools_path: str,
+    archive_password: str | None,
+) -> ExtractIdsResult:
     """
         Extract the app ID and build ID from the provided package directory.
     """
@@ -2097,26 +2120,32 @@ def extract_ids_from_package_dir(package_dir: str,
 
 
 @overload
-def extract_ids_from_compressed_package_files(package_dir: str,
-                                              tools_path: str,
-                                              archive_password: str | None,
-                                              no_appid_search: Literal[True]) -> str | None:
+def extract_ids_from_compressed_package_files(
+    package_dir: str,
+    tools_path: str,
+    archive_password: str | None,
+    no_appid_search: Literal[True],
+) -> str | None:
     ...
 
 
 @overload
-def extract_ids_from_compressed_package_files(package_dir: str,
-                                              tools_path: str,
-                                              archive_password: str | None,
-                                              no_appid_search: Literal[False] = ...) -> ExtractFromPackageFilesResult:
+def extract_ids_from_compressed_package_files(
+    package_dir: str,
+    tools_path: str,
+    archive_password: str | None,
+    no_appid_search: Literal[False] = ...,
+) -> ExtractFromPackageFilesResult:
     ...
 
 
-def extract_ids_from_compressed_package_files(package_dir: str,
-                                              tools_path: str,
-                                              archive_password: str | None,
-                                              no_appid_search: bool = False) -> (ExtractFromPackageFilesResult | str |
-                                                                                 None):
+def extract_ids_from_compressed_package_files(
+    package_dir: str,
+    tools_path: str,
+    archive_password: str | None,
+    no_appid_search: bool = False,
+) -> (ExtractFromPackageFilesResult | str |
+      None):
     """
     Returns a dict containing the app ID, build ID, path to the extracted files, a list of all the found ACF files, and
     whether we have tried extracting the package files.
@@ -2167,9 +2196,11 @@ def extract_ids_from_compressed_package_files(package_dir: str,
     }
 
 
-def extract_from_package_files(directory: str,
-                               tools_path: str,
-                               archive_password: str | None) -> str | None:
+def extract_from_package_files(
+    directory: str,
+    tools_path: str,
+    archive_password: str | None,
+) -> str | None:
     """
     Extracts all the found .dll, .so, and .acf files from the found package file in the provided directory.
 
@@ -2221,13 +2252,15 @@ def extract_from_package_files(directory: str,
     )
 
 
-def get_output_dir(game_dir: str | None,
-                   package_dir: str | None,
-                   extracted_files_path: str | None,
-                   tried_extracting_package_files: bool,
-                   fail_if_no_dll: bool,
-                   tools_path: str,
-                   archive_password: str | None) -> OutputDirResult:
+def get_output_dir(
+    game_dir: str | None,
+    package_dir: str | None,
+    extracted_files_path: str | None,
+    tried_extracting_package_files: bool,
+    fail_if_no_dll: bool,
+    tools_path: str,
+    archive_password: str | None,
+) -> OutputDirResult:
     """
     Build the output directory path from scratch.
     """
@@ -2327,14 +2360,16 @@ def get_output_dir(game_dir: str | None,
     }
 
 
-def force_output_dir(output_dir: str,
-                     package_dir: str | None,
-                     game_dir: str | None,
-                     extracted_files_path: str | None,
-                     tried_extracting_package_files: bool,
-                     fail_if_no_dll: bool,
-                     tools_path: str,
-                     archive_password: str | None) -> OutputDirResult:
+def force_output_dir(
+    output_dir: str,
+    package_dir: str | None,
+    game_dir: str | None,
+    extracted_files_path: str | None,
+    tried_extracting_package_files: bool,
+    fail_if_no_dll: bool,
+    tools_path: str,
+    archive_password: str | None,
+) -> OutputDirResult:
     logger.info("Determining output directory from base...")
 
     if STEAM_SETTINGS_FOLDER_NAME_PATTERN.search(os.path.basename(output_dir)) is not None:
@@ -2415,13 +2450,15 @@ def force_output_dir(output_dir: str,
     }
 
 
-def get_steam_lib_location(game_dir: str | None,
-                           package_dir: str | None,
-                           extracted_files_path: str | None,
-                           tried_extracting_package_files: bool,
-                           fail_if_no_dll: bool,
-                           tools_path: str,
-                           archive_password: str | None) -> GetSteamLibLocationResult:
+def get_steam_lib_location(
+    game_dir: str | None,
+    package_dir: str | None,
+    extracted_files_path: str | None,
+    tried_extracting_package_files: bool,
+    fail_if_no_dll: bool,
+    tools_path: str,
+    archive_password: str | None,
+) -> GetSteamLibLocationResult:
     """
     Retrieves all locations where a Steam DLL/SO file is found.
     """
@@ -2608,8 +2645,10 @@ def extract_appid_from_steam_appid_file(root_dir: str) -> str | None:
     return appid
 
 
-def extract_buildid_from_acf(acf_files: set[str],
-                             appid: str) -> str | None:
+def extract_buildid_from_acf(
+    acf_files: set[str],
+    appid: str,
+) -> str | None:
     """
     Extract the build ID from the ACF file using the provided app ID.
     """
@@ -2645,8 +2684,10 @@ def extract_buildid_from_acf(acf_files: set[str],
     return None
 
 
-def get_steam_game_info(appid: str,
-                        cache_opts: CacheOptions) -> SteamGameInfo | None:
+def get_steam_game_info(
+    appid: str,
+    cache_opts: CacheOptions,
+) -> SteamGameInfo | None:
     logger.info("Retrieving game information...")
 
     steam_game_info_file_cache_path = os.path.join(cache_opts.cache_location, appid, f"steam_game_info_english.json")
@@ -2719,8 +2760,10 @@ def get_steam_game_info(appid: str,
         return steam_game_info
 
 
-def get_gh_game_info(tools_path: str,
-                     appid: str) -> GHGameInfo | None:
+def get_gh_game_info(
+    tools_path: str,
+    appid: str,
+) -> GHGameInfo | None:
     game_info_file: str = os.path.join(tools_path, STATS_REPO_SUB_PATH, "steam", appid, f"{appid}.json")
 
     if not os.path.exists(game_info_file):
@@ -2737,11 +2780,13 @@ def get_gh_game_info(tools_path: str,
     return gh_game_info
 
 
-def get_stat_info(appid: str,
-                  api_key: str,
-                  cache_opts: CacheOptions,
-                  lang_opts: LanguageOptions,
-                  do_not_retry: bool = False) -> tuple[SteamStatInfo | None, bool]:
+def get_stat_info(
+    appid: str,
+    api_key: str,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+    do_not_retry: bool = False,
+) -> tuple[SteamStatInfo | None, bool]:
     """
     Since this uses the language to grab the stat info, a fallback language may be requested, because of this it returns
     a tuple with the stat info and whether a fallback was used or not.
@@ -2863,10 +2908,12 @@ def get_stat_info(appid: str,
         return SteamStatInfo.model_validate(english_language_data.model_dump()), fallback_language_used
 
 
-def download_stat_info(appid: str,
-                       language: str,
-                       api_key: str,
-                       cache_opts: CacheOptions) -> str:
+def download_stat_info(
+    appid: str,
+    language: str,
+    api_key: str,
+    cache_opts: CacheOptions,
+) -> str:
     stat_file_cache_path = os.path.join(cache_opts.cache_location, appid, f"steam_stat_{language}.json")
     stat_last_retrieval_flag_path = os.path.join(
         cache_opts.cache_location,
@@ -2918,10 +2965,12 @@ def download_stat_info(appid: str,
     return response_content
 
 
-def get_preferred_lang(preferred_lang: str,
-                       fallback_language: str,
-                       supported_languages: set[str],
-                       quiet: bool) -> tuple[str, bool]:
+def get_preferred_lang(
+    preferred_lang: str,
+    fallback_language: str,
+    supported_languages: set[str],
+    quiet: bool,
+) -> tuple[str, bool]:
     fallback_language_used = False
     if fallback_language in supported_languages:
         if not quiet:
@@ -2942,9 +2991,11 @@ def get_preferred_lang(preferred_lang: str,
     return preferred_lang, fallback_language_used
 
 
-def get_sanitized_preferred_language(supported_languages: set[str] | None,
-                                     preferred_language: str,
-                                     quiet: bool = False) -> tuple[str, bool]:
+def get_sanitized_preferred_language(
+    supported_languages: set[str] | None,
+    preferred_language: str,
+    quiet: bool = False,
+) -> tuple[str, bool]:
     """
     Verifies that the preferred language is listed in the supported languages, if it's not, the closest variation
     is used instead if it's supported by the game, otherwise English is used.
@@ -3022,8 +3073,10 @@ def get_sanitized_preferred_language(supported_languages: set[str] | None,
     return preferred_lang, fallback_language_used
 
 
-def get_supported_languages(game_info: SteamGameInfo | GHGameInfo,
-                            appid: str) -> set[str] | None:
+def get_supported_languages(
+    game_info: SteamGameInfo | GHGameInfo,
+    appid: str,
+) -> set[str] | None:
     logger.info("Extracting supported languages...")
 
     supported_languages: set[str] = set()
@@ -3075,8 +3128,10 @@ def get_supported_languages(game_info: SteamGameInfo | GHGameInfo,
         return None
 
 
-def write_supported_languages(supported_languages: set[str] | None,
-                              output_dir_relations: OutputDirRelations) -> None:
+def write_supported_languages(
+    supported_languages: set[str] | None,
+    output_dir_relations: OutputDirRelations,
+) -> None:
     logger.info("Writing supported languages...")
 
     if supported_languages is None or len(supported_languages) == 0:
@@ -3100,10 +3155,12 @@ def write_supported_languages(supported_languages: set[str] | None,
         logger.info("Finished copying supported languages file.")
 
 
-def write_interfaces_file(lib_locations: list[str] | None,
-                          output_dir_relations: OutputDirRelations,
-                          extracted_files_path: str | None,
-                          is_linux: bool) -> None:
+def write_interfaces_file(
+    lib_locations: list[str] | None,
+    output_dir_relations: OutputDirRelations,
+    extracted_files_path: str | None,
+    is_linux: bool,
+) -> None:
     logger.info("Writing interfaces file...")
 
     if lib_locations is None:
@@ -3165,9 +3222,11 @@ def write_interfaces_file(lib_locations: list[str] | None,
     logger.info("Finished writing interfaces file.")
 
 
-def write_achievements_wrapper(opts: AchievementOptions,
-                               cache_opts: CacheOptions,
-                               lang_opts: LanguageOptions) -> None:
+def write_achievements_wrapper(
+    opts: AchievementOptions,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+) -> None:
     try:
         write_achievements(opts=opts, cache_opts=cache_opts, lang_opts=lang_opts)
     except Exception:
@@ -3176,9 +3235,11 @@ def write_achievements_wrapper(opts: AchievementOptions,
         sys.exit(7)
 
 
-def write_achievements(opts: AchievementOptions,
-                       cache_opts: CacheOptions,
-                       lang_opts: LanguageOptions) -> None:
+def write_achievements(
+    opts: AchievementOptions,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+) -> None:
     logger.info("Downloading and writing achievements...")
 
     additional_appids: set[str] = set()
@@ -3280,8 +3341,10 @@ def write_achievements(opts: AchievementOptions,
         logger.info("Finished copying achievement files.")
 
 
-def get_extra_appids(acf_files: set[str],
-                     appid: str) -> set[str]:
+def get_extra_appids(
+    acf_files: set[str],
+    appid: str,
+) -> set[str]:
     logger.info("Retrieving extra appids...")
 
     extra_appids: set[str] = set()
@@ -3312,39 +3375,45 @@ def get_extra_appids(acf_files: set[str],
 
 
 @overload
-def download_achievements(stat_info: SteamStatInfo,
-                          output_dir: str,
-                          appid: str,
-                          cache_opts: CacheOptions,
-                          base_game: Literal[False],
-                          dlc_name: str,
-                          downloaded_achievements: tuple[AchievementInfo, ...] | None = None) -> list[AchievementInfo]:
+def download_achievements(
+    stat_info: SteamStatInfo,
+    output_dir: str,
+    appid: str,
+    cache_opts: CacheOptions,
+    base_game: Literal[False],
+    dlc_name: str,
+    downloaded_achievements: tuple[AchievementInfo, ...] | None = None,
+) -> list[AchievementInfo]:
     ...
 
 
 @overload
-def download_achievements(stat_info: SteamStatInfo,
-                          output_dir: str,
-                          appid: str,
-                          cache_opts: CacheOptions,
-                          base_game: Literal[True] = ...,
-                          dlc_name: None = ...,
-                          downloaded_achievements: tuple[AchievementInfo, ...] | None = None) -> list[AchievementInfo]:
+def download_achievements(
+    stat_info: SteamStatInfo,
+    output_dir: str,
+    appid: str,
+    cache_opts: CacheOptions,
+    base_game: Literal[True] = ...,
+    dlc_name: None = ...,
+    downloaded_achievements: tuple[AchievementInfo, ...] | None = None,
+) -> list[AchievementInfo]:
     ...
 
 
-def download_achievements(stat_info: SteamStatInfo,
-                          output_dir: str,
-                          appid: str,
-                          cache_opts: CacheOptions,
-                          base_game: bool = True,
-                          dlc_name: str | None = None,
-                          downloaded_achievements: tuple[AchievementInfo, ...] | None = None) -> list[AchievementInfo]:
+def download_achievements(
+    stat_info: SteamStatInfo,
+    output_dir: str,
+    appid: str,
+    cache_opts: CacheOptions,
+    base_game: bool = True,
+    dlc_name: str | None = None,
+    downloaded_achievements: tuple[AchievementInfo, ...] | None = None,
+) -> list[AchievementInfo]:
     sanitized_achievements: list[AchievementInfo] = []
 
     if (
-            stat_info.game.availableGameStats.achievements is None or
-            len(stat_info.game.availableGameStats.achievements) == 0
+        stat_info.game.availableGameStats.achievements is None or
+        len(stat_info.game.availableGameStats.achievements) == 0
     ):
         if base_game:
             logger.warning("No achievements found.")
@@ -3555,12 +3624,14 @@ def download_achievements(stat_info: SteamStatInfo,
     return sanitized_achievements
 
 
-def write_stats(stat_info: SteamStatInfo,
-                use_steam_for_stats: bool,
-                output_dir_relations: OutputDirRelations,
-                tools_path: str,
-                appid: str,
-                fallback_to_steam: bool) -> None:
+def write_stats(
+    stat_info: SteamStatInfo,
+    use_steam_for_stats: bool,
+    output_dir_relations: OutputDirRelations,
+    tools_path: str,
+    appid: str,
+    fallback_to_steam: bool,
+) -> None:
     logger.info("Writing stats...")
 
     stats: set[GameStat] | None
@@ -3643,10 +3714,12 @@ def get_stats_from_steam(stat_info: SteamStatInfo) -> set[GameStat] | None:
     return game_stats
 
 
-def get_stats_from_gh(stat_info: SteamStatInfo,
-                      tools_path: str,
-                      appid: str,
-                      fallback_to_steam: bool) -> set[GameStat] | None:
+def get_stats_from_gh(
+    stat_info: SteamStatInfo,
+    tools_path: str,
+    appid: str,
+    fallback_to_steam: bool,
+) -> set[GameStat] | None:
     global unnamed_stat_counter
     logger.info("Getting stats from GitHub...")
 
@@ -3756,8 +3829,10 @@ def update_gh_stats_package(tools_path: str) -> bool:
             return True
 
 
-def download_gh_stats_package(tools_path: str,
-                              latest_push: str | None = None) -> bool:
+def download_gh_stats_package(
+    tools_path: str,
+    latest_push: str | None = None,
+) -> bool:
     logger.info("Downloading GitHub stats package...")
 
     old_stats_package_path: str = os.path.join(tools_path, "stats_package")
@@ -3834,8 +3909,10 @@ def get_latest_gh_stats_pkg_version() -> str | None:
         return None
 
 
-def write_steam_appid(output_dir_relations: OutputDirRelations,
-                      appid: str) -> None:
+def write_steam_appid(
+    output_dir_relations: OutputDirRelations,
+    appid: str,
+) -> None:
     logger.info(f"Writing {STEAM_APPID_FILENAME} file...")
 
     output_directories: list[str] = list(output_dir_relations.keys())
@@ -3860,13 +3937,15 @@ def write_steam_appid(output_dir_relations: OutputDirRelations,
         logger.info(f"Finished copying {STEAM_APPID_FILENAME} file.")
 
 
-def get_emu_config_app(game_info: SteamGameInfo | GHGameInfo,
-                       tools_path: str,
-                       appid: str,
-                       fallback_to_steam: bool,
-                       cache_opts: CacheOptions,
-                       lang_opts: LanguageOptions,
-                       ec_app: ParsedUserProvidedEmuConfigApp | None) -> EmuConfigApp:
+def get_emu_config_app(
+    game_info: SteamGameInfo | GHGameInfo,
+    tools_path: str,
+    appid: str,
+    fallback_to_steam: bool,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+    ec_app: ParsedUserProvidedEmuConfigApp | None,
+) -> EmuConfigApp:
     if ec_app is not None and ec_app.app__general is not None:
         emu_config_app_general = EmuConfigAppGeneral.model_validate(ec_app.app__general.model_dump())
     else:
@@ -3987,13 +4066,15 @@ def get_emu_config_overlay(ec_overlay: ParsedUserProvidedEmuConfigOverlay | None
     )
 
 
-def get_emu_config_user(lang_opts: LanguageOptions,
-                        add_user_config: bool,
-                        ec_user: ParsedUserProvidedEmuConfigUser | None) -> (EmuConfigUserWithOptionals
-                                                                             | EmuConfigUserOnlyGeneral
-                                                                             | EmuConfigUserOnlySaves
-                                                                             | EmuConfigUserOnlyGeneralOnlyLanguage
-                                                                             | None):
+def get_emu_config_user(
+    lang_opts: LanguageOptions,
+    add_user_config: bool,
+    ec_user: ParsedUserProvidedEmuConfigUser | None,
+) -> (EmuConfigUserWithOptionals
+      | EmuConfigUserOnlyGeneral
+      | EmuConfigUserOnlySaves
+      | EmuConfigUserOnlyGeneralOnlyLanguage
+      | None):
     if ec_user is not None:
         if ec_user.user__general is not None:
             # The user can override the language, so we have to handle it here. In case the user has not, then we set
@@ -4034,15 +4115,17 @@ def get_emu_config_user(lang_opts: LanguageOptions,
         return None
 
 
-def write_emu_config(game_info: SteamGameInfo | GHGameInfo,
-                     tools_path: str,
-                     appid: str,
-                     add_user_config: bool,
-                     output_dir_relations: OutputDirRelations,
-                     fallback_to_steam: bool,
-                     cache_opts: CacheOptions,
-                     lang_opts: LanguageOptions,
-                     user_provided_emu_config: ParseEmuConfigArgsResult) -> None:
+def write_emu_config(
+    game_info: SteamGameInfo | GHGameInfo,
+    tools_path: str,
+    appid: str,
+    add_user_config: bool,
+    output_dir_relations: OutputDirRelations,
+    fallback_to_steam: bool,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+    user_provided_emu_config: ParseEmuConfigArgsResult,
+) -> None:
     logger.info("Writing emulator configuration...")
 
     ec_app = user_provided_emu_config["ec_app"]
@@ -4113,13 +4196,15 @@ def write_emu_config(game_info: SteamGameInfo | GHGameInfo,
         logger.info("Finished copying emulator configuration files.")
 
 
-def get_dlc_config_from_gh_pkg(game_info: SteamGameInfo | GHGameInfo,
-                               tools_path: str,
-                               appid: str,
-                               fallback_to_steam: bool,
-                               cache_opts: CacheOptions,
-                               lang_opts: LanguageOptions,
-                               unlock_all: Literal[0, 1] | None) -> EmuConfigAppDLC:
+def get_dlc_config_from_gh_pkg(
+    game_info: SteamGameInfo | GHGameInfo,
+    tools_path: str,
+    appid: str,
+    fallback_to_steam: bool,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+    unlock_all: Literal[0, 1] | None,
+) -> EmuConfigAppDLC:
     logger.info("Getting DLC configuration from GH stats package...")
 
     if not update_gh_stats_package(tools_path=tools_path):
@@ -4153,10 +4238,12 @@ def get_dlc_config_from_gh_pkg(game_info: SteamGameInfo | GHGameInfo,
         return EmuConfigAppDLC(unlock_all=0, **dlc_list)
 
 
-def get_dlc_config_from_steam(game_info: SteamGameInfo,
-                              appid: str,
-                              cache_opts: CacheOptions,
-                              lang_opts: LanguageOptions) -> EmuConfigAppDLC:
+def get_dlc_config_from_steam(
+    game_info: SteamGameInfo,
+    appid: str,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+) -> EmuConfigAppDLC:
     logger.info("Building DLC configuration...")
 
     dlc_list: dict[str, str] = {}
@@ -4191,9 +4278,11 @@ def get_dlc_config_from_steam(game_info: SteamGameInfo,
     return emu_config_app_dlc
 
 
-def get_dlc_info_from_steam(appid: str,
-                            cache_opts: CacheOptions,
-                            lang_opts: LanguageOptions) -> SteamDLCInfo | None:
+def get_dlc_info_from_steam(
+    appid: str,
+    cache_opts: CacheOptions,
+    lang_opts: LanguageOptions,
+) -> SteamDLCInfo | None:
     logger.info("Retrieving DLC information...")
 
     if lang_opts.sanitized_language == "":
@@ -4262,14 +4351,16 @@ def get_dlc_info_from_steam(appid: str,
     return dlc_info
 
 
-def add_emulator(tools_path: str,
-                 output_dir_relations: OutputDirRelations,
-                 lib_locations: list[str] | None,
-                 output_dir: str | None,
-                 game_dir: str | None,
-                 extracted_files_path: str | None,
-                 is_linux: bool,
-                 include_dll: list[str]) -> None:
+def add_emulator(
+    tools_path: str,
+    output_dir_relations: OutputDirRelations,
+    lib_locations: list[str] | None,
+    output_dir: str | None,
+    game_dir: str | None,
+    extracted_files_path: str | None,
+    is_linux: bool,
+    include_dll: list[str],
+) -> None:
     logger.info("Adding emulator...")
 
     if is_linux:
@@ -4446,15 +4537,17 @@ def add_emulator(tools_path: str,
     logger.info("Finished adding emulator.")
 
 
-def rename_package_dir(game_info: SteamGameInfo | GHGameInfo,
-                       do_rename_package_dir: bool,
-                       package_dir: str | None,
-                       appid: str,
-                       only_rename: bool,
-                       add_language_flag_on_rename: bool,
-                       add_early_access_label: bool,
-                       custom_early_access_label: str | None,
-                       lang_opts: LanguageOptions) -> None:
+def rename_package_dir(
+    game_info: SteamGameInfo | GHGameInfo,
+    do_rename_package_dir: bool,
+    package_dir: str | None,
+    appid: str,
+    only_rename: bool,
+    add_language_flag_on_rename: bool,
+    add_early_access_label: bool,
+    custom_early_access_label: str | None,
+    lang_opts: LanguageOptions,
+) -> None:
     if not do_rename_package_dir or package_dir is None:
         return
 
@@ -4535,8 +4628,10 @@ def rename_package_dir(game_info: SteamGameInfo | GHGameInfo,
             logger.opt(exception=True).debug("Couldn't rename package directory:")
 
 
-def get_extra_name_info(supported_languages: set[str] | None,
-                        preferred_language: str) -> str:
+def get_extra_name_info(
+    supported_languages: set[str] | None,
+    preferred_language: str,
+) -> str:
     logger.info("Getting extra information to append to name...")
 
     if supported_languages is not None:
@@ -4571,9 +4666,11 @@ def get_extra_name_info(supported_languages: set[str] | None,
     return ""
 
 
-def compress_config(directory_to_compress: str,
-                    tools_path: str,
-                    compressed_filename: str) -> None:
+def compress_config(
+    directory_to_compress: str,
+    tools_path: str,
+    compressed_filename: str,
+) -> None:
     logger.info("Compressing configuration...")
 
     sevenzip_path: str | None = ensure_sevenzip(tools_path=tools_path)
@@ -4642,9 +4739,11 @@ def find_acf_files(root_dir: str) -> set[str]:
     return acf_files
 
 
-def retrieve_acf_files(package_dir: str,
-                       tools_path: str,
-                       archive_password: str | None) -> tuple[set[str], str | None]:
+def retrieve_acf_files(
+    package_dir: str,
+    tools_path: str,
+    archive_password: str | None,
+) -> tuple[set[str], str | None]:
     """
     Retrieve the ACF files, and optionally the temp extraction path, from the provided package directory.
     Processes loose and compressed package files.

@@ -26,8 +26,10 @@ class GHGameStat(AllowExtraBaseModel, validate_assignment=True):
     def __hash__(self):
         return hash(self.name)
 
-    def __eq__(self,
-               other):
+    def __eq__(
+        self,
+        other,
+    ):
         if isinstance(other, GameStat):
             return self.name == other.name
         return False

@@ -1,6 +1,9 @@
 import re
 from collections import defaultdict
-from typing import Annotated, TypedDict
+from typing import (
+    Annotated,
+    TypedDict,
+)
 
 from pydantic import StringConstraints
 

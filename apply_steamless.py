@@ -11,31 +11,39 @@ import time
 from email.utils import parsedate_to_datetime
 
 from loguru import logger
-from pydantic import BaseModel, ValidationError, field_validator
-from requests import Response, HTTPError
+from pydantic import (
+    BaseModel,
+    ValidationError,
+    field_validator,
+)
+from requests import (
+    HTTPError,
+    Response,
+)
 
 from common import (
-    get_program_dir,
-    SESSION,
-    LOCKFILE_WAIT_TIME,
     CURRENT_DATE,
-    EXECUTABLES_TO_IGNORE_PATTERNS, load_data_file,
+    EXECUTABLES_TO_IGNORE_PATTERNS,
+    LOCKFILE_WAIT_TIME,
+    SESSION,
+    get_program_dir,
+    load_data_file,
 )
 from models.common import ErrorOccurred
 from utils import (
     check_python_version,
-    search_for_package_file,
-    list_compressed_file_content,
-    extract_paths_from_7z_listing,
-    extract_compressed_file_content,
-    sanitize_name,
-    remove_readonly_flag,
-    process_errors,
-    ensure_sevenzip,
     compress_directory_content,
     delete_old_caches,
+    ensure_sevenzip,
+    extract_compressed_file_content,
+    extract_paths_from_7z_listing,
     get_latest_stored_version,
     get_previous_stored_version,
+    list_compressed_file_content,
+    process_errors,
+    remove_readonly_flag,
+    sanitize_name,
+    search_for_package_file,
 )
 
 
@@ -59,8 +67,10 @@ class Config(BaseModel):
         mode="after",
     )
     @classmethod
-    def sanitize_path(cls,
-                      value: str | None) -> str | None:
+    def sanitize_path(
+        cls,
+        value: str | None,
+    ) -> str | None:
         if isinstance(value, str):
             return os.path.abspath(os.path.normpath(value))
         return value
@@ -336,10 +346,12 @@ def start_processing(config: Config) -> None:
     logger.info("Done.")
 
 
-def process_package_dir(package_path: str,
-                        output_path: str,
-                        sevenzip_path: str,
-                        archive_password: str | None = "") -> list[str]:
+def process_package_dir(
+    package_path: str,
+    output_path: str,
+    sevenzip_path: str,
+    archive_password: str | None = "",
+) -> list[str]:
     logger.info(f"Processing package directory: {package_path}")
 
     main_package_file = search_for_package_file(directory=package_path)
@@ -481,8 +493,9 @@ def process_game_dir(game_path: str) -> list[str]:
     return game_exes
 
 
-def update_steamless(sevenzip_path: str,
-                     tools_path: str, ) -> bool:
+def update_steamless(
+    sevenzip_path: str,
+    tools_path: str, ) -> bool:
     logger.info("Checking for Steamless...")
 
     steamless_lock_file: str = os.path.join(tools_path, "steamless.lock")
@@ -533,8 +546,10 @@ def update_steamless(sevenzip_path: str,
         os.remove(steamless_lock_file)
 
 
-def download_all_steamless_versions(sevenzip_path: str,
-                                    tools_path: str) -> bool:
+def download_all_steamless_versions(
+    sevenzip_path: str,
+    tools_path: str,
+) -> bool:
     response: Response = SESSION.get(
         "https://api.github.com/repos/atom0s/Steamless/releases",
         allow_redirects=True,
@@ -581,9 +596,11 @@ def download_all_steamless_versions(sevenzip_path: str,
     return at_least_one_downloaded
 
 
-def get_latest_steamless(sevenzip_path: str,
-                         tools_path: str,
-                         current_version: str | None = None) -> bool:
+def get_latest_steamless(
+    sevenzip_path: str,
+    tools_path: str,
+    current_version: str | None = None,
+) -> bool:
     if current_version is None:
         logger.info("Downloading Steamless...")
         return download_all_steamless_versions(
@@ -623,9 +640,11 @@ def get_latest_steamless(sevenzip_path: str,
     return False
 
 
-def download_steamless(release_data: dict,
-                       sevenzip_path: str,
-                       tools_path: str) -> bool:
+def download_steamless(
+    release_data: dict,
+    sevenzip_path: str,
+    tools_path: str,
+) -> bool:
     download_url: str | None = None
     package_extension: str | None = None
     for asset in release_data["assets"]:
@@ -703,11 +722,13 @@ def download_steamless(release_data: dict,
     return True
 
 
-def remove_steamstub(filepath: str,
-                     steamless_path: str,
-                     parent_path: str,
-                     version_to_use: str = "latest",
-                     use_experimental: bool = False) -> bool:
+def remove_steamstub(
+    filepath: str,
+    steamless_path: str,
+    parent_path: str,
+    version_to_use: str = "latest",
+    use_experimental: bool = False,
+) -> bool:
     logger.info(f"Removing Steam Stub from \"{filepath}\"...")
 
     if version_to_use == "latest":

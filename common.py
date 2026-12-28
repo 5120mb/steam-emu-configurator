@@ -2,7 +2,12 @@ import os
 import platform
 import re
 import sys
-from argparse import Action, ArgumentParser, _ArgumentGroup, _StoreConstAction
+from argparse import (
+    Action,
+    ArgumentParser,
+    _ArgumentGroup,
+    _StoreConstAction,
+)
 from datetime import datetime
 from string import Template
 from typing import Any
@@ -120,7 +125,7 @@ SUPPORTED_LANGUAGES_MAPPING: dict[str, str] = {
     "Thai": "thai",
     "Turkish": "turkish",
     "Ukrainian": "ukrainian",
-    "Vietnamese": "vietnamese"
+    "Vietnamese": "vietnamese",
 }
 
 LANGUAGES_ONLY_IN_GAMES: list[str] = [
@@ -230,7 +235,7 @@ LANGUAGE_CHOICES_MAPPING: dict[str, str] = {
     "th": "thai",
     "tr": "turkish",
     "uk": "ukrainian",
-    "vi": "vietnamese"
+    "vi": "vietnamese",
 }
 
 SHORT_LANGUAGE_CHOICES: tuple[str, ...] = tuple(LANGUAGE_CHOICES_MAPPING.keys())
@@ -239,8 +244,8 @@ LONG_LANGUAGE_CHOICES: tuple[str, ...] = tuple(LANGUAGE_CHOICES_MAPPING.values()
 PACKAGE_FILES_VALID_EXTENSIONS: tuple[str, ...] = ("001", "01", "7z", "rar", "zip", "tar", "xz", "gz",)
 
 EXTRACT_FROM_PACKAGE_NAME_PATTERN: re.Pattern[str] = re.compile(
-        r"^.+\((\d{2,})\)(?:\s\[Build\s(\d+)\])?\.(?:(?:part0*1\.)?rar|7z(?:\.\0{1,4}1)?|zip|tar|xz|gz)$",
-        flags=re.IGNORECASE
+    r"^.+\((\d{2,})\)(?:\s\[Build\s(\d+)\])?\.(?:(?:part0*1\.)?rar|7z(?:\.\0{1,4}1)?|zip|tar|xz|gz)$",
+    flags=re.IGNORECASE,
 )
 
 STEAM_API_DLL_PATTERN: re.Pattern[str] = re.compile(r"^steam_api(64)?\.dll$", flags=re.IGNORECASE)
@@ -254,21 +259,25 @@ STEAM_APPID_PATTERN: re.Pattern[str] = re.compile(r"^\d{2,}$")
 PACKAGE_LIST_PATH_EXTRACT_PATTERN: re.Pattern[str] = re.compile(r"^Path = (.+)$")
 
 STATS_URL_TEMPLATE: Template = Template(
-        "https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/?l=$language&key=$apikey&appid=$appid"
+    "https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/?l=$language&key=$apikey&appid=$appid",
 )
 
 APP_DETAILS_URL_TEMPLATE: Template = Template(
-        "https://store.steampowered.com/api/appdetails?appids=$appid&l=$language"
+    "https://store.steampowered.com/api/appdetails?appids=$appid&l=$language",
 )
 
 DLC_INFO_URL_TEMPLATE: Template = Template(
-        "https://store.steampowered.com/api/dlcforapp/?appid=$appid&l=$language"
+    "https://store.steampowered.com/api/dlcforapp/?appid=$appid&l=$language",
 )
 
-SUPPORTED_LANG_EXTRACTION_STEP_1: re.Pattern[str] = re.compile(r"<strong>\*</strong>",
-                                                               flags=re.IGNORECASE)
-SUPPORTED_LANG_EXTRACTION_STEP_2: re.Pattern[str] = re.compile(r"<br>languages with full audio support(?:.+|$)",
-                                                               flags=re.IGNORECASE)
+SUPPORTED_LANG_EXTRACTION_STEP_1: re.Pattern[str] = re.compile(
+    r"<strong>\*</strong>",
+    flags=re.IGNORECASE,
+)
+SUPPORTED_LANG_EXTRACTION_STEP_2: re.Pattern[str] = re.compile(
+    r"<br>languages with full audio support(?:.+|$)",
+    flags=re.IGNORECASE,
+)
 
 STEAM_SETTINGS_FOLDER_NAME_PATTERN: re.Pattern[str] = re.compile(r"^steam_settings(_\d+)?$", flags=re.IGNORECASE)
 
@@ -317,9 +326,11 @@ else:
 SESSION: Session
 
 SESSION = requests.session()
-SESSION.headers.update({
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:137.0) Gecko/20100101 Firefox/137.0"
-})
+SESSION.headers.update(
+    {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:137.0) Gecko/20100101 Firefox/137.0",
+    },
+)
 
 DEFAULT_SEVENZIP_LIST_WILDCARD_PATTERNS: tuple[str, ...] = (
     "appmanifest_*.acf",
@@ -393,54 +404,64 @@ NON_GAME_APPIDS: set[int] = {
 
 
 class StoreTrueIntAction(_StoreConstAction):
-    def __init__(self,
-                 option_strings,
-                 dest,
-                 default: Any = None,
-                 required: bool = False,
-                 help: str | None = None,
-                 deprecated: bool = False) -> None:
+    def __init__(
+        self,
+        option_strings,
+        dest,
+        default: Any = None,
+        required: bool = False,
+        help: str | None = None,
+        deprecated: bool = False,
+    ) -> None:
         super().__init__(
-                option_strings=option_strings,
-                dest=dest,
-                const=1,
-                deprecated=deprecated,
-                required=required,
-                help=help,
-                default=default)
+            option_strings=option_strings,
+            dest=dest,
+            const=1,
+            deprecated=deprecated,
+            required=required,
+            help=help,
+            default=default,
+        )
 
 
 class StoreFalseIntAction(_StoreConstAction):
-    def __init__(self,
-                 option_strings,
-                 dest,
-                 default: Any = None,
-                 required: bool = False,
-                 help: str | None = None,
-                 deprecated: bool = False) -> None:
+    def __init__(
+        self,
+        option_strings,
+        dest,
+        default: Any = None,
+        required: bool = False,
+        help: str | None = None,
+        deprecated: bool = False,
+    ) -> None:
         super().__init__(
-                option_strings=option_strings,
-                dest=dest,
-                const=0,
-                deprecated=deprecated,
-                required=required,
-                help=help,
-                default=default)
+            option_strings=option_strings,
+            dest=dest,
+            const=0,
+            deprecated=deprecated,
+            required=required,
+            help=help,
+            default=default,
+        )
 
 
 class AdvancedArgumentGroup(_ArgumentGroup):
-    def __init__(self,
-                 container,
-                 title = None,
-                 description = None,
-                 **kwargs):
+    def __init__(
+        self,
+        container,
+        title=None,
+        description=None,
+        **kwargs,
+    ):
         super().__init__(container, title, description, **kwargs)
         self.showing_help = container.showing_help
         self.show_advanced = container.show_advanced
 
-    def add_advanced_argument(self,
-                              *args,
-                              **kwargs) -> Action | None:
+    def add_advanced_argument(
+        self,
+        *args,
+        **kwargs,
+    ) -> Action | None:
         if not self.show_advanced and self.showing_help:
             return None
 
@@ -448,29 +469,35 @@ class AdvancedArgumentGroup(_ArgumentGroup):
 
 
 class AdvancedArgumentParser(ArgumentParser):
-    def __init__(self,
-                 *args,
-                 show_advanced: bool = False,
-                 showing_help: bool = False,
-                 **kwargs) -> None:
+    def __init__(
+        self,
+        *args,
+        show_advanced: bool = False,
+        showing_help: bool = False,
+        **kwargs,
+    ) -> None:
         self.show_advanced = show_advanced
         self.showing_help = showing_help
         super().__init__(*args, **kwargs)
         self.register("action", "store_true_int", StoreTrueIntAction)
         self.register("action", "store_false_int", StoreFalseIntAction)
 
-    def add_advanced_argument(self,
-                              *args,
-                              **kwargs) -> Action | None:
+    def add_advanced_argument(
+        self,
+        *args,
+        **kwargs,
+    ) -> Action | None:
         if not self.show_advanced and self.showing_help:
             return None
 
         return super().add_argument(*args, **kwargs)
 
-    def add_argument_group(self,
-                           *args,
-                           advanced: bool = False,
-                           **kwargs):
+    def add_argument_group(
+        self,
+        *args,
+        advanced: bool = False,
+        **kwargs,
+    ):
         group = AdvancedArgumentGroup(self, *args, **kwargs)
         if self.showing_help and not self.show_advanced:
             if advanced:

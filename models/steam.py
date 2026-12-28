@@ -1,6 +1,9 @@
 from typing import Literal
 
-from pydantic import BaseModel, field_validator
+from pydantic import (
+    BaseModel,
+    field_validator,
+)
 
 from models.common import AllowExtraBaseModel
 
@@ -39,8 +42,10 @@ class SteamAchievementEntry(AllowExtraBaseModel, validate_assignment=True):
     def __hash__(self):
         return hash((self.name, self.displayName))
 
-    def __eq__(self,
-               other):
+    def __eq__(
+        self,
+        other,
+    ):
         if isinstance(other, SteamAchievementEntry):
             return self.name == other.name and self.displayName == other.displayName
 
@@ -58,8 +63,10 @@ class SteamAvailableGameStats(AllowExtraBaseModel, validate_assignment=True):
 
     @field_validator("stats", "achievements", mode="before")
     @classmethod
-    def empty_list_to_none(cls,
-                           value) -> list | None:
+    def empty_list_to_none(
+        cls,
+        value,
+    ) -> list | None:
         if isinstance(value, list):
             if len(value) == 0:
                 return None
@@ -84,8 +91,10 @@ class SteamStatGameInfo(AllowExtraBaseModel, validate_assignment=True):
 
     @field_validator("availableGameStats", mode="before")
     @classmethod
-    def process_none_types(cls,
-                           value) -> SteamAvailableGameStats:
+    def process_none_types(
+        cls,
+        value,
+    ) -> SteamAvailableGameStats:
         if value is None:
             return SteamAvailableGameStats()
         else:
@@ -101,8 +110,10 @@ class RawSteamStatInfo(AllowExtraBaseModel, validate_assignment=True):
 
     @field_validator("game", mode="before")
     @classmethod
-    def empty_dict_to_none(cls,
-                           value) -> dict | None:
+    def empty_dict_to_none(
+        cls,
+        value,
+    ) -> dict | None:
         if isinstance(value, dict):
             if len(value) == 0:
                 return None
@@ -179,8 +190,10 @@ class SteamGameReleaseDate(AllowExtraBaseModel, validate_assignment=True):
 
     @field_validator("date", mode="before")
     @classmethod
-    def empty_str_to_none(cls,
-                          value) -> str | None:
+    def empty_str_to_none(
+        cls,
+        value,
+    ) -> str | None:
         if isinstance(value, str) and value == "":
             return None
         return value
@@ -195,8 +208,10 @@ class SteamRating(AllowExtraBaseModel, validate_assignment=True):
 
     @field_validator("use_age_gate", mode="before")
     @classmethod
-    def string_to_bool(cls,
-                       value):
+    def string_to_bool(
+        cls,
+        value,
+    ):
         if isinstance(value, str):
             if value.strip().lower() == "true":
                 value = True
@@ -288,8 +303,10 @@ class StoreEntryData(AllowExtraBaseModel, validate_assignment=True):
 
     @field_validator("dlc", "mac_requirements", "linux_requirements", "pc_requirements", mode="before")
     @classmethod
-    def empty_list_to_none(cls,
-                           value) -> list | None:
+    def empty_list_to_none(
+        cls,
+        value,
+    ) -> list | None:
         if isinstance(value, list) and len(value) == 0:
             return None
         return value

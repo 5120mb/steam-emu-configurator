@@ -3,7 +3,10 @@ from typing import Literal
 from pydantic import Field
 
 from custom_types.common import KeyComboStr
-from models.common import FrozenModel, FrozenModelWithExtra
+from models.common import (
+    FrozenModel,
+    FrozenModelWithExtra,
+)
 from models.emulator import INT_MAX
 
 
