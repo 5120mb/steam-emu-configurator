@@ -7,22 +7,28 @@ Supports both Windows and Linux games.
 
 When using a Linux system, `git` is required to be installed as there is no portable build available.
 
+Unless you (always) use `--skip-stats` or `--use-steam-for-stats`, the first usage will take a long time, this is
+because the repository the app clones has a lot of files.  
+Subsequent uses will be much faster but the first time it clones the stats repo it might take several hours.
+
+<sub>Tested on one machine it took an entire day (20+ hours) to complete it, this was using an SSD and a six core
+CPU.</sub>
+
 ## Usage
 
 ```
 usage: steam-emu-configurator.exe [-h] [-v] [--help-advanced] [--appid APPID] [--output-dir OUTPUT_DIR]
-                                  [--game-dir GAME_DIR] [--package-dir PACKAGE_DIR] [--api-key API_KEY]
-                                  [--preferred-language LANGUAGE] [--do-not-ask] [--include-emulator]
-                                  [--rename-package-dir] [--only-rename] [--add-language-flag-on-rename]
-                                  [--add-early-access-label] [--custom-early-access-label CUSTOM_EARLY_ACCESS_LABEL]
-                                  [--output-dir-is-base] [--archive-password ARCHIVE_PASSWORD] [--use-steam-for-stats]
-                                  [--fallback-to-steam] [--fail-if-no-dll] [--compress-config]
-                                  [--compressed-filename COMPRESSED_FILENAME] [--skip-achievements] [--skip-stats]
-                                  [--update-config-package] [--add-user-config] [--cache-game-info]
-                                  [--cache-location CACHE_LOCATION] [--force-achievement-icon-download]
-                                  [--copy-cache-back] [--include-dll [INCLUDE_DLL ...]]
-                                  [--log-level {TRACE,DEBUG,INFO,SUCCESS,WARNING,ERROR,CRITICAL}]
-                                  [--log-file LOG_FILE]
+                                 [--game-dir GAME_DIR] [--package-dir PACKAGE_DIR] [--api-key API_KEY]
+                                 [--preferred-language LANGUAGE] [--do-not-ask] [--include-emulator]
+                                 [--rename-package-dir] [--only-rename] [--add-language-flag-on-rename]
+                                 [--add-early-access-label] [--custom-early-access-label CUSTOM_EARLY_ACCESS_LABEL]
+                                 [--output-dir-is-base] [--archive-password ARCHIVE_PASSWORD] [--use-steam-for-stats]
+                                 [--fallback-to-steam] [--fail-if-no-dll] [--compress-config]
+                                 [--compressed-filename COMPRESSED_FILENAME] [--skip-achievements] [--skip-stats]
+                                 [--update-config-package] [--add-user-config] [--cache-game-info]
+                                 [--cache-location CACHE_LOCATION] [--force-achievement-icon-download]
+                                 [--copy-cache-back] [--include-dll [INCLUDE_DLL ...]]
+                                 [--log-level {TRACE,DEBUG,INFO,SUCCESS,WARNING,ERROR,CRITICAL}] [--log-file LOG_FILE]
 
 Build Steam emulator configuration
 
@@ -47,7 +53,7 @@ Options:
   --rename-package-dir  Rename package directory to the game's name and release year. E.g. 'The Game (2025)'.
   --only-rename         Do not write anything, only rename.
   --add-language-flag-on-rename
-                        On renaming when a language is provided if the game doesn't support said language (nor their
+                        On renaming when a language is provided if the game does not support said language (nor their
                         fallback) an "[eng]" flag will be appended to the name.
   --add-early-access-label, --add-ea-label
                         Add early access label to the new name if game is early access.
@@ -57,7 +63,8 @@ Options:
   --archive-password ARCHIVE_PASSWORD
                         Password to open compressed files.
   --use-steam-for-stats
-                        Use Steam for stats (not achievements) retrieval.
+                        Use Steam instead of the GitHub stats package to retrieve stats. This does not affect
+                        achievement retrieval.
   --fallback-to-steam   Fallback to Steam when no stat has been found on the GitHub stats package.
   --fail-if-no-dll      Fail earlier if no DLL/SO file is found. Otherwise only fails if no DLL/SO is found and
                         --include-emulator is used.
