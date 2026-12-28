@@ -1224,7 +1224,7 @@ def run_command(
         cwd=cwd,
         stdout=stdout_fd,
         stderr=stderr_fd,
-        creationflags=subprocess.CREATE_NO_WINDOW,
+        creationflags=subprocess.CREATE_NO_WINDOW if SYSTEM_PLATFORM == "windows" else 0,
     )
 
     os.close(stdout_fd)
