@@ -1290,7 +1290,7 @@ def main() -> None:
     parser.add_argument(
         "--log-level",
         help="How much stuff is logged.",
-        default="WARNING",
+        default="INFO",
         choices=["TRACE", "DEBUG", "INFO", "SUCCESS", "WARNING", "ERROR", "CRITICAL"],
         type=str.upper,
     )
