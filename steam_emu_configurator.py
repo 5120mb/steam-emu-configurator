@@ -4196,8 +4196,8 @@ def get_dlc_info_from_steam(appid: str,
                             lang_opts: LanguageOptions) -> SteamDLCInfo | None:
     logger.info("Retrieving DLC information...")
 
-    if lang_opts.sanitized_language is None:
-        sanitized_language, _ = get_sanitized_preferred_language(
+    if lang_opts.sanitized_language == "":
+        lang_opts.sanitized_language, _ = get_sanitized_preferred_language(
             supported_languages=lang_opts.supported_languages,
             preferred_language=lang_opts.preferred_language,
         )
