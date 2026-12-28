@@ -1169,8 +1169,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--add-language-flag-on-rename",
-        help="On renaming when a language is provided if the game doesn't support said language "
-             "(nor their fallback) an \"[eng]\" flag will be appended to the name.",
+        help=r'On renaming when a language is provided if the game does not support said language '
+             r'(nor their fallback) an "\[eng]" flag will be appended to the name.',
         action="store_true",
     )
     parser.add_argument(
@@ -1198,7 +1198,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--use-steam-for-stats",
-        help="Use Steam for stats (not achievements) retrieval.",
+        help="Use Steam instead of the GitHub stats package to retrieve stats. This does not affect achievement "
+             "retrieval.",
         action="store_true",
     )
     parser.add_argument(
