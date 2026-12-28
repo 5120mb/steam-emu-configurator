@@ -1,6 +1,13 @@
-from typing import Any, Literal
+from typing import (
+    Any,
+    Literal,
+)
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    field_validator,
+)
 
 from custom_types.common import NonEmptyStr
 
@@ -32,8 +39,10 @@ class AchievementInfo(BaseModel, validate_assignment=True):
 
     @field_validator("description", "displayName", mode="before")
     @classmethod
-    def empty_str_to_none(cls,
-                          value: Any) -> Any | None:
+    def empty_str_to_none(
+        cls,
+        value: Any,
+    ) -> Any | None:
         if isinstance(value, str) and value.strip() == "":
             return None
         return value
@@ -54,8 +63,10 @@ class GameStat(BaseModel, validate_assignment=True):
     def __hash__(self):
         return hash(self.name)
 
-    def __eq__(self,
-               other):
+    def __eq__(
+        self,
+        other,
+    ):
         if isinstance(other, GameStat):
             return self.name == other.name
         return False

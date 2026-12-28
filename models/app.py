@@ -2,7 +2,11 @@ import os
 import tempfile
 from typing import Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    field_validator,
+)
 
 from custom_types.common import OutputDirRelations
 from models.steam import SteamStatInfo
@@ -72,16 +76,20 @@ class AppConfig(BaseModel, validate_assignment=True):
 
     @field_validator("output_dir", "orig_output_dir", "game_dir", "package_dir", mode="after")
     @classmethod
-    def sanitize_path(cls,
-                      value: str | None) -> str | None:
+    def sanitize_path(
+        cls,
+        value: str | None,
+    ) -> str | None:
         if value is not None:
             return os.path.abspath(os.path.normpath(value))
         return value
 
     @field_validator("include_dll", mode="before")
     @classmethod
-    def normalize_include_dll(cls,
-                              value: Any) -> list[str] | Any:
+    def normalize_include_dll(
+        cls,
+        value: Any,
+    ) -> list[str] | Any:
         if value is None:
             return []
         else:

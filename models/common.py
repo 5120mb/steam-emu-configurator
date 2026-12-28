@@ -1,4 +1,8 @@
-from pydantic import ConfigDict, BaseModel, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+)
 
 
 class AllowExtraBaseModel(BaseModel):
