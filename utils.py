@@ -1224,7 +1224,13 @@ class GitRepo:
         if self._repo_url is None:
             raise ValueError("No repo URL specified.")
 
+        cpu_count = os.cpu_count()
+        if cpu_count is None:
+            cpu_count = 1
+
         return self._git(
+            "-c",
+            f"checkout.workers={cpu_count // 2}",
             "clone",
             "--depth",
             "1",
