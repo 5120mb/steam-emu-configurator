@@ -1590,17 +1590,26 @@ def choose_emu_platform(
     prefer_windows: bool,
 ) -> Literal["linux", "windows"]:
     if is_linux and is_windows:
+        logger.debug("Game is both Linux and Windows.")
+
         if prefer_linux:
+            logger.debug("Linux was preferred by the user.")
             return "linux"
         elif prefer_windows:
+            logger.debug("Windows was preferred by the user.")
             return "windows"
         elif SYSTEM_PLATFORM == "linux":
+            logger.debug("Linux was detected by the system.")
             return "linux"
         elif SYSTEM_PLATFORM == "windows":
+            logger.debug("Windows was detected by the system.")
             return "windows"
         else:
+            logger.debug("No platform was selected and no supported platform was detected, defaulting to Windows.")
             return "windows"
     elif is_linux:
+        logger.debug("Game is Linux only.")
         return "linux"
     else:
+        logger.debug("Game is Windows only.")
         return "windows"
