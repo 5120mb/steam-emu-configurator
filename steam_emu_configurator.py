@@ -17,7 +17,7 @@ from typing import (
 )
 
 import dateparser
-import orjson
+import xorjson
 from loguru import logger
 from pydantic import ValidationError
 from requests import HTTPError
@@ -1840,7 +1840,7 @@ def set_output_directory(
 
         logger.debug(
             f"Output directories:\n"
-            f"{orjson.dumps(result['output_dir_relations'], option=orjson.OPT_INDENT_2).decode('utf-8')}",
+            f"{xorjson.dumps(result['output_dir_relations'], option=xorjson.OPT_INDENT_2).decode('utf-8')}",
         )
 
         return result
@@ -2560,7 +2560,7 @@ def force_output_dir(
 
     logger.debug(
         f"Output directories:\n"
-        f"{orjson.dumps(output_dir_relations, option=orjson.OPT_INDENT_2).decode('utf-8')}",
+        f"{xorjson.dumps(output_dir_relations, option=xorjson.OPT_INDENT_2).decode('utf-8')}",
     )
 
     return {
@@ -2918,7 +2918,7 @@ def get_gh_game_info(
 
     with open(game_info_file, "rb") as stream:
         try:
-            gh_game_info = GHGameInfo.model_validate(orjson.loads(stream.read()))
+            gh_game_info = GHGameInfo.model_validate(xorjson.loads(stream.read()))
         except ValidationError as err:
             logger.critical(f"Error validating GH game information:\n{process_errors(error_details=err.errors())}")
             logger.opt(exception=True).debug("Traceback:")
@@ -3363,7 +3363,7 @@ def write_interfaces_file(
         logger.warning("No Steam API DLL/SO found, not writing interfaces file.")
         logger.debug(
             f"Output dir and Steam DLL/SO path relations:\n"
-            f"{orjson.dumps(output_dir_relations, option=orjson.OPT_INDENT_2).decode(encoding='utf-8')}",
+            f"{xorjson.dumps(output_dir_relations, option=xorjson.OPT_INDENT_2).decode(encoding='utf-8')}",
         )
 
     logger.info("Finished writing interfaces file.")
@@ -3471,7 +3471,7 @@ def write_achievements(
         achievement_list.append(achievement_info.model_dump(exclude_none=True))
 
     with open(os.path.join(output_directories[0], "achievements.json"), "wb") as stream:
-        stream.write(orjson.dumps(achievement_list, option=orjson.OPT_INDENT_2))
+        stream.write(xorjson.dumps(achievement_list, option=xorjson.OPT_INDENT_2))
 
     logger.info("Finished writing achievements json file.")
 
@@ -3807,7 +3807,7 @@ def write_stats(
         stat_list.append(game_stat.model_dump(exclude_none=True, by_alias=True))
 
     with open(main_output_path, "wb") as stream:
-        stream.write(orjson.dumps(stat_list, option=orjson.OPT_INDENT_2))
+        stream.write(xorjson.dumps(stat_list, option=xorjson.OPT_INDENT_2))
 
     logger.info("Finished writing stats.")
 
@@ -3891,7 +3891,7 @@ def get_stats_from_gh(
     game_stats: set[GameStat] = set()
 
     with open(os.path.join(stat_dir, "stats_db.json"), "rb") as stream:
-        stat_info = orjson.loads(stream.read())
+        stat_info = xorjson.loads(stream.read())
 
     for json_entry in stat_info:
         try:
@@ -4473,7 +4473,7 @@ def get_dlc_info_from_steam(
             logger.info(f"Using cached DLC info: {dlc_info_file_cache_path}")
 
             with open(dlc_info_file_cache_path, "rb") as file_stream:
-                return SteamDLCInfo.model_validate(orjson.loads(file_stream.read()))
+                return SteamDLCInfo.model_validate(xorjson.loads(file_stream.read()))
 
     try:
         response = get_with_retry(
