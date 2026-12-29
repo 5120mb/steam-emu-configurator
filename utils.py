@@ -40,7 +40,6 @@ from common import (
     EMULATOR_URL,
     EXTRACT_FROM_PACKAGE_NAME_PATTERN,
     GIT_EXE_NAME,
-    GIT_FOR_WINDOWS_NAME,
     GIT_FOR_WINDOWS_URL,
     LOCKFILE_WAIT_TIME,
     PACKAGE_FILES_VALID_EXTENSIONS,
@@ -49,7 +48,7 @@ from common import (
     SESSION,
     SEVENZIP_EXE_NAME,
     SEVENZIP_URL,
-    SYSTEM_BITNESS,
+    SYSTEM_ARCH,
     SYSTEM_PLATFORM,
 )
 from custom_types.common import tree
@@ -310,22 +309,33 @@ def compress_directory_content(
     return True
 
 
-def ensure_sevenzip(tools_path: str) -> str | None:
+def ensure_sevenzip(
+    tools_path: str,
+    no_system_path_for_tools: bool,
+) -> str | None:
     """
     Search for the 7-zip binary on system PATH and if not found, try to download it.
 
     Args:
-        tools_path: Path to the tools folder.
+        tools_path: Path to the tools' folder.
+        no_system_path_for_tools: Whether to ignore system PATH when searching for 7-zip.
 
     Returns:
         Path to the 7-zip binary or `None` if it couldn't be downloaded.
     """
 
-    seven_zip_path: str | None = shutil.which(SEVENZIP_EXE_NAME)
+    if no_system_path_for_tools:
+        seven_zip_path = None
+    else:
+        seven_zip_path = shutil.which(SEVENZIP_EXE_NAME)
+
     if seven_zip_path is None:
-        if get_7zip(tools_path=tools_path):
-            seven_zip_path = os.path.join(tools_path, "7z", SEVENZIP_EXE_NAME)
-        else:
+        seven_zip_path = get_7zip(
+            tools_path=tools_path,
+            no_system_path_for_tools=no_system_path_for_tools,
+        )
+
+        if seven_zip_path is None:
             return None
 
     return seven_zip_path
@@ -361,6 +371,7 @@ def extract_paths_from_7z_listing(sevenzip_output: str) -> list[str]:
 def get_emulator(
     tools_path: str,
     check_version: int | None,
+    no_system_path_for_tools: bool,
     current_version: str | None = None,
 ) -> bool:
     logger.info("Downloading emulator...")
@@ -455,7 +466,10 @@ def get_emulator(
             parsed_online_mtime = parsedate_to_datetime(online_mtime).timestamp()
             os.utime(asset_to_download["compressed_file_path"], times=(parsed_online_mtime, parsed_online_mtime))
 
-        sevenzip_path: str | None = ensure_sevenzip(tools_path=tools_path)
+        sevenzip_path: str | None = ensure_sevenzip(
+            tools_path=tools_path,
+            no_system_path_for_tools=no_system_path_for_tools,
+        )
         if sevenzip_path is None:
             logger.error("Couldn't download 7-zip.")
             return False
@@ -524,18 +538,36 @@ def get_emulator(
     return True
 
 
-def get_7zip(tools_path: str) -> bool:
+def get_7zip(
+    tools_path: str,
+    no_system_path_for_tools: bool,
+) -> str | None:
     """
     Try to download the 7-zip binary and store it in the specified path.
 
     Args:
         tools_path: Path where to store the 7-zip binary
+        no_system_path_for_tools: Whether to ignore system PATH when searching for 7-zip.
 
     Returns:
-        Whether the download was successful.
+        The path to the 7-zip binary, or None if it could not be downloaded.
     """
-    if os.path.exists(os.path.join(tools_path, "7z", SEVENZIP_EXE_NAME)):
-        return True
+    if SYSTEM_ARCH == "amd64":
+        sevenzip_arch_dirname = "x64"
+    elif SYSTEM_ARCH == "arm64":
+        sevenzip_arch_dirname = "arm64"
+    elif SYSTEM_ARCH == "arm":
+        sevenzip_arch_dirname = "arm"
+    elif SYSTEM_ARCH == "x86":
+        sevenzip_arch_dirname = "x86"
+    else:
+        logger.error(f"Unsupported architecture: {SYSTEM_ARCH}")
+        return None
+
+    sevenzip_path = os.path.join(tools_path, f"7z-{SYSTEM_PLATFORM}-{sevenzip_arch_dirname}", SEVENZIP_EXE_NAME)
+
+    if os.path.exists(sevenzip_path):
+        return sevenzip_path
 
     logger.info("Downloading 7-zip...")
 
@@ -547,93 +579,141 @@ def get_7zip(tools_path: str) -> bool:
         while os.path.exists(sevenzip_lock_file):
             time.sleep(LOCKFILE_WAIT_TIME)
 
-        if os.path.exists(os.path.join(tools_path, "7z", SEVENZIP_EXE_NAME)):
-            return True
+        if os.path.exists(sevenzip_path):
+            return sevenzip_path
 
     try:
         open(sevenzip_lock_file, "w").close()
 
         if SYSTEM_PLATFORM == "windows":
-            return get_7zip_for_windows(tools_path=tools_path)
+            return get_7zip_for_windows(
+                tools_path=tools_path,
+                sevenzip_arch_dirname=sevenzip_arch_dirname,
+            )
         else:
-            return get_7zip_for_linux(tools_path=tools_path)
+            return get_7zip_for_linux(
+                tools_path=tools_path,
+                sevenzip_arch_dirname=sevenzip_arch_dirname,
+                no_system_path_for_tools=no_system_path_for_tools,
+            )
     finally:
         if os.path.exists(sevenzip_lock_file):
             os.remove(sevenzip_lock_file)
 
 
-def get_7zip_for_windows(tools_path: str) -> bool:
+def get_7zip_for_windows(tools_path: str, sevenzip_arch_dirname: str) -> str | None:
     gh_response = get_with_retry(url=SEVENZIP_URL, allow_redirects=True)
 
     download_url_7zr = get_gh_asset(response=gh_response, name="7zr.exe")
 
     if download_url_7zr is None:
         logger.error("Couldn't extract the latest download URL for 7zr from the API response.")
-        return False
+        return None
 
     sevenzip_reduced_path: str = os.path.join(tools_path, "7zr.exe")
     download_data(download_url=download_url_7zr, output=sevenzip_reduced_path)
 
-    if SYSTEM_BITNESS == 64:
-        sevenzip_filename = "7z" + gh_response.json()["tag_name"].replace(".", "") + "-x64.exe"
+    if SYSTEM_ARCH == "amd64":
+        sevenzip_arch = "-x64"
+    elif SYSTEM_ARCH == "arm64":
+        sevenzip_arch = "-arm64"
+    elif SYSTEM_ARCH == "arm":
+        sevenzip_arch = "-arm"
+    elif SYSTEM_ARCH == "x86":
+        sevenzip_arch = ""
     else:
-        sevenzip_filename = "7z" + gh_response.json()["tag_name"].replace(".", "") + ".exe"
+        logger.error(f"Unsupported architecture: {SYSTEM_ARCH}")
+        return None
+
+    sevenzip_filename = "7z" + gh_response.json()["tag_name"].replace(".", "") + f"{sevenzip_arch}.exe"
 
     download_url_7z = get_gh_asset(response=gh_response, name=sevenzip_filename)
 
     if download_url_7z is None:
         logger.error("Couldn't extract the latest download URL for 7z from the API response.")
-        return False
+        return None
 
-    sevenzip_path: str = os.path.join(tools_path, "7z", sevenzip_filename)
-    download_data(download_url=download_url_7z, output=sevenzip_path)
+    sevenzip_path = os.path.join(tools_path, f"7z-{SYSTEM_PLATFORM}-{sevenzip_arch_dirname}", SEVENZIP_EXE_NAME)
+    sevenzip_temp_path: str = os.path.join(tools_path, "temp", sevenzip_filename)
+    download_data(download_url=download_url_7z, output=sevenzip_temp_path)
 
     output_path = extract_compressed_file_content(
         sevenzip_path=sevenzip_reduced_path,
-        compressed_file_path=sevenzip_path,
+        compressed_file_path=sevenzip_temp_path,
         file_list=[],
-        output_path=os.path.join(tools_path, "7z"),
+        output_path=os.path.dirname(sevenzip_path),
     )
 
     if output_path is None:
         logger.error("Couldn't extract the 7-zip files.")
-        return False
+        return None
     else:
+        try:
+            os.remove(sevenzip_temp_path)
+
+            if os.path.exists(os.path.join(tools_path, "7z")):
+                shutil.rmtree(os.path.join(tools_path, "7z"))
+        except OSError:
+            pass
+
         logger.info("Finished downloading 7-zip.")
-        return True
+        return sevenzip_path
 
 
-def get_7zip_for_linux(tools_path: str) -> bool:
+def get_7zip_for_linux(
+    tools_path: str,
+    sevenzip_arch_dirname: str,
+    no_system_path_for_tools: bool,
+) -> str | None:
     gh_response = get_with_retry(url=SEVENZIP_URL, allow_redirects=True)
 
-    if SYSTEM_BITNESS == 64:
-        sevenzip_filename = "7z" + gh_response.json()["tag_name"].replace(".", "") + "-linux-x64.tar.xz"
+    if SYSTEM_ARCH == "amd64":
+        sevenzip_arch = "x64"
+    elif SYSTEM_ARCH == "arm64":
+        sevenzip_arch = "arm64"
+    elif SYSTEM_ARCH == "arm":
+        sevenzip_arch = "arm"
+    elif SYSTEM_ARCH == "x86":
+        sevenzip_arch = "x86"
     else:
-        sevenzip_filename = "7z" + gh_response.json()["tag_name"].replace(".", "") + "-linux-x86.tar.xz"
+        logger.error(f"Unsupported architecture: {SYSTEM_ARCH}")
+        return None
+
+    sevenzip_filename = "7z" + gh_response.json()["tag_name"].replace(".", "") + f"-linux-{sevenzip_arch}.tar.xz"
 
     download_url_7z = get_gh_asset(response=gh_response, name=sevenzip_filename)
 
     if download_url_7z is None:
         logger.error("Couldn't extract the latest download URL for 7z from the API response.")
-        return False
+        return None
 
-    sevenzip_path: str = os.path.join(tools_path, "7z", sevenzip_filename)
-    download_data(download_url=download_url_7z, output=sevenzip_path)
+    sevenzip_path = os.path.join(tools_path, f"7z-{SYSTEM_PLATFORM}-{sevenzip_arch_dirname}", SEVENZIP_EXE_NAME)
+    sevenzip_temp_path: str = os.path.join(tools_path, "temp", "7z", sevenzip_filename)
+    download_data(download_url=download_url_7z, output=sevenzip_temp_path)
 
     output_path = extract_xz_file_content(
-        compressed_file_path=sevenzip_path,
-        output_path=os.path.join(tools_path, "7z"),
+        compressed_file_path=sevenzip_temp_path,
+        output_path=os.path.dirname(sevenzip_path),
+        no_system_path_for_tools=no_system_path_for_tools,
     )
 
     if output_path is None:
         logger.error("Couldn't extract the 7-zip files.")
-        return False
+        return None
     else:
+        try:
+            os.remove(sevenzip_temp_path)
+
+            if os.path.exists(os.path.join(tools_path, "7z")):
+                shutil.rmtree(os.path.join(tools_path, "7z"))
+        except OSError:
+            pass
+
         logger.info("Finished downloading 7-zip.")
-        return True
+        return sevenzip_path
 
 
-def update_emulator(tools_path: str) -> bool:
+def update_emulator(tools_path: str, no_system_path_for_tools: bool) -> bool:
     emulator_lock_file: str = os.path.join(tools_path, "emulator.lock")
 
     if os.path.exists(emulator_lock_file):
@@ -647,7 +727,11 @@ def update_emulator(tools_path: str) -> bool:
     check_file: str = os.path.join(tools_path, "last-check")
 
     if not os.path.exists(check_file):
-        return get_emulator(tools_path=tools_path, check_version=None)
+        return get_emulator(
+            tools_path=tools_path,
+            check_version=None,
+            no_system_path_for_tools=no_system_path_for_tools,
+        )
     else:
         with open(check_file, "r", encoding="utf-8") as stream:
             last_check_content = stream.read()
@@ -682,6 +766,7 @@ def update_emulator(tools_path: str) -> bool:
             tools_path=tools_path,
             current_version=current_version,
             check_version=check_version,
+            no_system_path_for_tools=no_system_path_for_tools,
         )
 
         logger.info("Finished updating emulator.")
@@ -1137,43 +1222,65 @@ def get_gh_asset(
     return None
 
 
-def get_git_path(tools_path: str) -> str | None:
-    system_git_path = shutil.which(GIT_EXE_NAME)
+def get_git_path(
+    tools_path: str,
+    no_system_path_for_tools: bool,
+) -> str | None:
+    if no_system_path_for_tools:
+        system_git_path = None
+    else:
+        system_git_path = shutil.which(GIT_EXE_NAME)
 
     if system_git_path is not None:
         return os.path.abspath(os.path.normpath(system_git_path))
     elif SYSTEM_PLATFORM != "windows":
-        logger.critical(
-            "Git is not installed on the system, "
-            "in Linux the only way is to install it from the package manager.",
-        )
+        if no_system_path_for_tools:
+            logger.critical(
+                "System PATH was set not to be used and in Linux the only way is to install it from the package "
+                "manager.",
+            )
+        else:
+            logger.critical(
+                "Git is not installed on the system, in Linux the only way is to install it from the package manager.",
+            )
         return None
 
-    git_path = os.path.join(tools_path, "git-portable")
-    git_exe_path = os.path.join(git_path, "bin", "git.exe")
+    if SYSTEM_ARCH == "amd64":
+        git_arch = r"64-bit"
+    elif SYSTEM_ARCH == "arm64":
+        git_arch = r"arm64"
+    elif SYSTEM_ARCH == "arm":
+        logger.error(f"Unsupported architecture for Git: {SYSTEM_ARCH}")
+        return None
+    elif SYSTEM_ARCH == "x86":
+        git_arch = r"32-bit"
+    else:
+        logger.error(f"Unsupported architecture: {SYSTEM_ARCH}")
+        return None
+
+    git_path = os.path.join(tools_path, f"git-portable-{SYSTEM_PLATFORM}-{git_arch}")
+    git_exe_path = os.path.join(git_path, "cmd", "git.exe")
 
     if os.path.isfile(git_exe_path):
         return git_exe_path
 
-    sevenzip_path = ensure_sevenzip(tools_path=tools_path)
+    sevenzip_path = ensure_sevenzip(
+        tools_path=tools_path,
+        no_system_path_for_tools=no_system_path_for_tools,
+    )
 
     if sevenzip_path is None:
         logger.critical("Couldn't get 7-zip, aborting...")
         sys.exit(4)
 
-    download_url = get_gh_asset(url=GIT_FOR_WINDOWS_URL, name=GIT_FOR_WINDOWS_NAME, is_regex=True)
+    download_url = get_gh_asset(url=GIT_FOR_WINDOWS_URL, name=fr"MinGit-.+-busybox-{git_arch}\.zip", is_regex=True)
 
     if download_url is None:
         logger.critical("Couldn't get the latest Git for Windows version, aborting...")
         sys.exit(4)
 
-    git_portable_temp_path = os.path.join(tools_path, "temp", "git-portable.exe")
-
-    with (get_with_retry(url=download_url, stream=True, allow_redirects=True) as stream_response,
-          open(git_portable_temp_path, "wb") as stream):
-        for chunk in stream_response.iter_content(4096):
-            if chunk is not None:
-                stream.write(chunk)
+    git_portable_temp_path = os.path.join(tools_path, "temp", f"mingit-{SYSTEM_ARCH}.zip")
+    download_data(download_url=download_url, output=git_portable_temp_path)
 
     git_path = extract_compressed_file_content(
         sevenzip_path=sevenzip_path,
@@ -1183,7 +1290,13 @@ def get_git_path(tools_path: str) -> str | None:
     )
 
     if git_path is not None:
-        os.remove(git_portable_temp_path)
+        try:
+            os.remove(git_portable_temp_path)
+
+            if os.path.exists(os.path.join(tools_path, f"git-portable")):
+                shutil.rmtree(os.path.join(tools_path, f"git-portable"))
+        except OSError:
+            pass
         return git_exe_path
     else:
         return None
@@ -1380,6 +1493,7 @@ def download_data(
 
 def extract_xz_file_content(
     compressed_file_path: str,
+    no_system_path_for_tools: bool,
     output_path: str | None = None,
 ) -> str | None:
     """
@@ -1387,6 +1501,7 @@ def extract_xz_file_content(
 
     Args:
         compressed_file_path: Path to the compressed file.
+        no_system_path_for_tools: Whether to ignore system PATH when searching for tar.
         output_path: Directory where to extract the files.
 
     Returns:
@@ -1398,10 +1513,19 @@ def extract_xz_file_content(
     else:
         extract_dir = os.path.abspath(os.path.normpath(output_path))
 
+    if no_system_path_for_tools:
+        logger.warning("Configured to not use system PATH.  \"Tar\" can only be used if installed in the system.")
+        return None
+
+    tar_path = shutil.which("tar")
+    if tar_path is None:
+        logger.error("Couldn't find the \"tar\" tool in the system path.")
+        return None
+
     os.makedirs(extract_dir, exist_ok=True)
 
     extract_cmd: tuple[str, ...] = (
-        "tar",
+        tar_path,
         "-xJf",
         compressed_file_path,
         "-C",

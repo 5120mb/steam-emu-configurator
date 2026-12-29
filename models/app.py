@@ -82,6 +82,8 @@ class AppConfig(BaseModel, validate_assignment=True):
     prefer_linux: bool
     prefer_windows: bool
 
+    no_system_path_for_tools: bool
+
     @field_validator("output_dir", "orig_output_dir", "game_dir", "package_dir", mode="after")
     @classmethod
     def sanitize_path(
@@ -139,6 +141,8 @@ class MinAppConfig(BaseModel, validate_assignment=True):
 
     prefer_linux: bool
     prefer_windows: bool
+
+    no_system_path_for_tools: bool
 
 
 class CacheOptions(BaseModel, validate_assignment=True):
