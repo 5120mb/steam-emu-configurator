@@ -21,6 +21,7 @@ from tempfile import mkdtemp
 from typing import (
     Callable,
     Iterable,
+    Literal,
     overload,
 )
 
@@ -1580,3 +1581,35 @@ def parse_emu_config_args(args: Namespace) -> ParseEmuConfigArgsResult:
         "ec_overlay": ec_overlay,
         "ec_user": ec_user,
     }
+
+
+def choose_emu_platform(
+    is_linux: bool,
+    is_windows: bool,
+    prefer_linux: bool,
+    prefer_windows: bool,
+) -> Literal["linux", "windows"]:
+    if is_linux and is_windows:
+        logger.debug("Game is both Linux and Windows.")
+
+        if prefer_linux:
+            logger.debug("Linux was preferred by the user.")
+            return "linux"
+        elif prefer_windows:
+            logger.debug("Windows was preferred by the user.")
+            return "windows"
+        elif SYSTEM_PLATFORM == "linux":
+            logger.debug("Linux was detected by the system.")
+            return "linux"
+        elif SYSTEM_PLATFORM == "windows":
+            logger.debug("Windows was detected by the system.")
+            return "windows"
+        else:
+            logger.debug("No platform was selected and no supported platform was detected, defaulting to Windows.")
+            return "windows"
+    elif is_linux:
+        logger.debug("Game is Linux only.")
+        return "linux"
+    else:
+        logger.debug("Game is Windows only.")
+        return "windows"

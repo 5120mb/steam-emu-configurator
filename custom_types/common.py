@@ -2,6 +2,7 @@ import re
 from collections import defaultdict
 from typing import (
     Annotated,
+    Literal,
     TypedDict,
 )
 
@@ -26,6 +27,8 @@ KeyComboStr = Annotated[
 ]
 OutputDirRelations = dict[str, list[str]] | dict[str, None]
 
+EmuSupportedPlatform = Literal["linux", "windows"]
+
 
 class OutputDirResult(TypedDict):
     output_dir_relations: OutputDirRelations
@@ -34,6 +37,8 @@ class OutputDirResult(TypedDict):
     output_dir: str | None
     extracted_files_path: str | None
     is_linux: bool
+    is_windows: bool
+    preferred_platform: EmuSupportedPlatform
 
 
 class ExtractIdsResult(TypedDict):
@@ -61,16 +66,24 @@ class ExtractFromPackageFilesResult(TypedDict):
 
 
 class GetSteamLibLocationResult(TypedDict):
-    relative_lib_location: dict[str, str] | None
-    lib_locations: list[str] | None
+    linux_relative_lib_location: dict[str, str] | None
+    linux_lib_locations: list[str] | None
+    windows_relative_lib_location: dict[str, str] | None
+    windows_lib_locations: list[str] | None
     extracted_files_path: str | None
     is_linux: bool
+    is_windows: bool
 
 
 class ExtractIdFromAcfResult(TypedDict):
     appid: str | None
     buildid: str | None
     acf_files: set[str] | None
+
+
+class GamePlatforms(TypedDict):
+    linux: bool
+    windows: bool
 
 
 def tree():

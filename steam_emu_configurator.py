@@ -76,10 +76,12 @@ from common import (
     load_data_file,
 )
 from custom_types.common import (
+    EmuSupportedPlatform,
     ExtractFromPackageFilesResult,
     ExtractIdFromAcfResult,
     ExtractIdsResult,
     ExtractOrAskIdsResult,
+    GamePlatforms,
     GetSteamLibLocationResult,
     OutputDirRelations,
     OutputDirResult,
@@ -148,6 +150,7 @@ from utils import (
     GitRepo,
     _handle_ro,
     check_python_version,
+    choose_emu_platform,
     cleanup,
     compress_directory_content,
     custom_copy,
@@ -1286,6 +1289,18 @@ def main() -> None:
         nargs="*",
     )
 
+    parser.add_argument(
+        "--prefer-linux",
+        help="Prefer Linux for the platform to use for the emulator. Only if Linux is detected.",
+        action="store_true",
+    )
+
+    parser.add_argument(
+        "--prefer-windows",
+        help="Prefer Windows for the platform to use for the emulator. Only if Windows is detected.",
+        action="store_true",
+    )
+
     # noinspection PyTypeChecker
     parser.add_argument(
         "--log-level",
@@ -1377,6 +1392,10 @@ def main() -> None:
 
     if app_config.cache_game_info and app_config.cache_location is None:
         logger.info("Using default cache location.")
+
+    if app_config.prefer_linux and app_config.prefer_windows:
+        logger.error("Can't prefer both Linux and Windows platforms. Pick only one.")
+        sys.exit(4)
 
     thread = threading.Thread(
         target=delete_old_caches,
@@ -1514,6 +1533,8 @@ def start_configuration(
             fail_if_no_dll=app_config.fail_if_no_dll,
             tools_path=app_config.tools_path,
             archive_password=app_config.archive_password,
+            prefer_linux=app_config.prefer_linux,
+            prefer_windows=app_config.prefer_windows,
         )
 
         app_config.output_dir = output_dir_data["output_dir"]
@@ -1522,6 +1543,8 @@ def start_configuration(
         runtime_data.output_dir_relations = output_dir_data["output_dir_relations"]
         runtime_data.extracted_files_path = output_dir_data["extracted_files_path"]
         game_details.is_linux = output_dir_data["is_linux"]
+        game_details.is_windows = output_dir_data["is_windows"]
+        game_details.preferred_platform = output_dir_data["preferred_platform"]
 
         if app_config.update_config_package and app_config.compressed_filename is not None:
             extract_configuration_package(
@@ -1545,7 +1568,7 @@ def start_configuration(
         achievements_thread: threading.Thread | None = None
 
         global NEW_LINE
-        if game_details.is_linux:
+        if game_details.preferred_platform == "linux":
             NEW_LINE = "\n"
         else:
             NEW_LINE = "\r\n"
@@ -1580,7 +1603,7 @@ def start_configuration(
             lib_locations=runtime_data.lib_locations,
             output_dir_relations=runtime_data.output_dir_relations,
             extracted_files_path=runtime_data.extracted_files_path,
-            is_linux=game_details.is_linux,
+            preferred_platform=game_details.preferred_platform,
         )
 
         write_steam_appid(
@@ -1608,8 +1631,8 @@ def start_configuration(
                 output_dir=app_config.output_dir,
                 game_dir=app_config.game_dir,
                 extracted_files_path=runtime_data.extracted_files_path,
-                is_linux=game_details.is_linux,
                 include_dll=app_config.include_dll,
+                preferred_platform=game_details.preferred_platform,
             )
 
         if achievements_thread is not None and achievements_thread.is_alive():
@@ -1778,6 +1801,8 @@ def set_output_directory(
     fail_if_no_dll: bool,
     tools_path: str,
     archive_password: str | None,
+    prefer_linux: bool,
+    prefer_windows: bool,
 ) -> OutputDirResult:
     if output_dir is None:
         logger.info("Trying to infer output directory...")
@@ -1789,6 +1814,8 @@ def set_output_directory(
             fail_if_no_dll=fail_if_no_dll,
             tools_path=tools_path,
             archive_password=archive_password,
+            prefer_linux=prefer_linux,
+            prefer_windows=prefer_windows,
         )
 
         logger.debug(
@@ -1809,6 +1836,8 @@ def set_output_directory(
                 fail_if_no_dll=fail_if_no_dll,
                 tools_path=tools_path,
                 archive_password=archive_password,
+                prefer_linux=prefer_linux,
+                prefer_windows=prefer_windows,
             )
         else:
             if STEAM_SETTINGS_FOLDER_NAME_PATTERN.search(os.path.basename(output_dir)) is not None:
@@ -1832,7 +1861,18 @@ def set_output_directory(
                 archive_password=archive_password,
             )
 
-            lib_locations = result["lib_locations"]
+            preferred_platform = choose_emu_platform(
+                is_linux=result["is_linux"],
+                is_windows=result["is_windows"],
+                prefer_linux=prefer_linux,
+                prefer_windows=prefer_windows,
+            )
+
+            if preferred_platform == "linux":
+                lib_locations = result["linux_lib_locations"]
+            else:
+                lib_locations = result["windows_lib_locations"]
+
             extracted_files_path = result["extracted_files_path"]
 
             # If DLLs/SOs are found, we try to use the best one here because the output directory shouldn't be used as a
@@ -1856,6 +1896,8 @@ def set_output_directory(
                 "output_dir_relations": output_dir_relations,
                 "extracted_files_path": extracted_files_path,
                 "is_linux": result["is_linux"],
+                "is_windows": result["is_windows"],
+                "preferred_platform": preferred_platform,
             }
 
 
@@ -2260,6 +2302,8 @@ def get_output_dir(
     fail_if_no_dll: bool,
     tools_path: str,
     archive_password: str | None,
+    prefer_linux: bool,
+    prefer_windows: bool,
 ) -> OutputDirResult:
     """
     Build the output directory path from scratch.
@@ -2279,8 +2323,20 @@ def get_output_dir(
             archive_password=archive_password,
         )
 
-        relative_lib_location = result["relative_lib_location"]
-        lib_locations = result["lib_locations"]
+        preferred_platform = choose_emu_platform(
+            is_linux=result["is_linux"],
+            is_windows=result["is_windows"],
+            prefer_linux=prefer_linux,
+            prefer_windows=prefer_windows,
+        )
+
+        if preferred_platform == "linux":
+            relative_lib_location = result["linux_relative_lib_location"]
+            lib_locations = result["linux_lib_locations"]
+        else:
+            relative_lib_location = result["windows_relative_lib_location"]
+            lib_locations = result["windows_lib_locations"]
+
         extracted_files_path = result["extracted_files_path"]
 
         base_path: str = os.path.join(package_dir, "emu_config")
@@ -2329,7 +2385,18 @@ def get_output_dir(
             archive_password=archive_password,
         )
 
-        lib_locations = result["lib_locations"]
+        preferred_platform = choose_emu_platform(
+            is_linux=result["is_linux"],
+            is_windows=result["is_windows"],
+            prefer_linux=prefer_linux,
+            prefer_windows=prefer_windows,
+        )
+
+        if preferred_platform == "linux":
+            lib_locations = result["linux_lib_locations"]
+        else:
+            lib_locations = result["windows_lib_locations"]
+
         extracted_files_path = result["extracted_files_path"]
 
         directory_to_compress = None
@@ -2357,6 +2424,8 @@ def get_output_dir(
         "output_dir": None,
         "extracted_files_path": extracted_files_path,
         "is_linux": result["is_linux"],
+        "is_windows": result["is_windows"],
+        "preferred_platform": preferred_platform,
     }
 
 
@@ -2369,6 +2438,8 @@ def force_output_dir(
     fail_if_no_dll: bool,
     tools_path: str,
     archive_password: str | None,
+    prefer_linux: bool,
+    prefer_windows: bool,
 ) -> OutputDirResult:
     logger.info("Determining output directory from base...")
 
@@ -2396,10 +2467,22 @@ def force_output_dir(
         archive_password=archive_password,
     )
 
-    relative_lib_location = result["relative_lib_location"]
-    lib_locations = result["lib_locations"]
     extracted_files_path = result["extracted_files_path"]
     is_linux = result["is_linux"]
+    is_windows = result["is_windows"]
+    preferred_platform = choose_emu_platform(
+        is_linux=is_linux,
+        is_windows=is_windows,
+        prefer_linux=prefer_linux,
+        prefer_windows=prefer_windows,
+    )
+
+    if preferred_platform == "linux":
+        relative_lib_location = result["linux_relative_lib_location"]
+        lib_locations = result["linux_lib_locations"]
+    else:
+        relative_lib_location = result["windows_relative_lib_location"]
+        lib_locations = result["windows_lib_locations"]
 
     output_dir_relations: OutputDirRelations
 
@@ -2447,6 +2530,8 @@ def force_output_dir(
         "output_dir_relations": output_dir_relations,
         "extracted_files_path": extracted_files_path,
         "is_linux": is_linux,
+        "is_windows": is_windows,
+        "preferred_platform": preferred_platform,
     }
 
 
@@ -2464,7 +2549,10 @@ def get_steam_lib_location(
     """
     logger.info("Searching for the steam DLL/SO location...")
 
-    is_linux = False
+    game_platforms: GamePlatforms = {
+        "linux": False,
+        "windows": False,
+    }
 
     root_dir: str
     if game_dir is not None:
@@ -2492,39 +2580,53 @@ def get_steam_lib_location(
 
     logger.debug(f"Root dir: {root_dir}")
 
-    all_game_lib_files = glob.glob(f"**{os.path.sep}*.dll", recursive=True, root_dir=root_dir)
+    windows_game_lib_files = glob.glob(f"**{os.path.sep}*.dll", recursive=True, root_dir=root_dir)
+    linux_game_lib_files = glob.glob(f"**{os.path.sep}*.so", recursive=True, root_dir=root_dir)
 
-    if len(all_game_lib_files) == 0:
-        is_linux = True
-        all_game_lib_files = glob.glob(f"**{os.path.sep}*.so", recursive=True, root_dir=root_dir)
+    all_game_lib_files = windows_game_lib_files + linux_game_lib_files
 
     logger.debug(f"All found DLL/SO:\n{all_game_lib_files}")
 
-    steam_lib_files: list[str] = []
-    relative_dict: dict[str, str] = {}
+    linux_steam_lib_files: list[str] = []
+    linux_relative_dict: dict[str, str] = {}
+    windows_steam_lib_files: list[str] = []
+    windows_relative_dict: dict[str, str] = {}
 
-    if is_linux:
-        patterns = (STEAM_API_SO_PATTERN, STEAMCLIENT_SO_PATTERN)
-    else:
-        patterns = (STEAM_API_DLL_PATTERN, STEAMCLIENT_DLL_PATTERN)
+    linux_patterns = (STEAM_API_SO_PATTERN, STEAMCLIENT_SO_PATTERN)
+    windows_patterns = (STEAM_API_DLL_PATTERN, STEAMCLIENT_DLL_PATTERN)
 
-    for pattern in patterns:
-        for lib_file in all_game_lib_files:
-            if pattern.search(os.path.basename(lib_file)) is not None:
-                lib_filepath: str = os.path.join(root_dir, lib_file)
-                steam_lib_files.append(lib_filepath)
+    for pattern_list, lib_files, platform, message, steam_lib_files, relative_dict in (
+            (
+                    linux_patterns, linux_game_lib_files, "linux", "Found Steam SO:", linux_steam_lib_files,
+                    linux_relative_dict,
+            ),
+            (
+                    windows_patterns, windows_game_lib_files, "windows", "Found Steam DLL:", windows_steam_lib_files,
+                    windows_relative_dict,
+            ),
+    ):
+        for pattern in pattern_list:
+            for lib_file in lib_files:
+                if pattern.search(os.path.basename(lib_file)) is not None:
+                    lib_filepath: str = os.path.join(root_dir, lib_file)
+                    steam_lib_files.append(lib_filepath)
 
-                relative_dict[lib_filepath] = os.path.dirname(lib_file)
+                    relative_dict[lib_filepath] = os.path.dirname(lib_file)
 
-                logger.info(f"Found Steam DLL/SO: {lib_file}")
-                logger.debug(f"Full path: {lib_filepath}")
+                    logger.info(f"{message} {lib_file}")
+                    logger.debug(f"Full path: {lib_filepath}")
 
-    if len(steam_lib_files) > 0:
+                    game_platforms[platform] = True
+
+    if len(linux_steam_lib_files) > 0 or len(windows_steam_lib_files) > 0:
         return {
-            "relative_lib_location": relative_dict,
-            "lib_locations": steam_lib_files,
+            "linux_relative_lib_location": linux_relative_dict or None,
+            "linux_lib_locations": linux_steam_lib_files or None,
+            "windows_relative_lib_location": windows_relative_dict or None,
+            "windows_lib_locations": windows_steam_lib_files or None,
             "extracted_files_path": extracted_files_path,
-            "is_linux": is_linux,
+            "is_linux": game_platforms["linux"],
+            "is_windows": game_platforms["windows"],
         }
 
     if fail_if_no_dll:
@@ -2533,10 +2635,13 @@ def get_steam_lib_location(
     else:
         logger.info("No steam DLL/SO file found.")
         return {
-            "relative_lib_location": None,
-            "lib_locations": None,
+            "linux_relative_lib_location": None,
+            "linux_lib_locations": None,
+            "windows_relative_lib_location": None,
+            "windows_lib_locations": None,
             "extracted_files_path": extracted_files_path,
-            "is_linux": is_linux,
+            "is_linux": game_platforms["linux"],
+            "is_windows": game_platforms["windows"],
         }
 
 
@@ -3159,7 +3264,7 @@ def write_interfaces_file(
     lib_locations: list[str] | None,
     output_dir_relations: OutputDirRelations,
     extracted_files_path: str | None,
-    is_linux: bool,
+    preferred_platform: EmuSupportedPlatform,
 ) -> None:
     logger.info("Writing interfaces file...")
 
@@ -3167,7 +3272,7 @@ def write_interfaces_file(
         logger.warning("No DLL/SO found, not writing interfaces file.")
         return
 
-    if is_linux:
+    if preferred_platform == "linux":
         lib_pattern = STEAM_API_SO_PATTERN
     else:
         lib_pattern = STEAM_API_DLL_PATTERN
@@ -3205,7 +3310,7 @@ def write_interfaces_file(
                 ) as stream:
                     stream.write("\n".join(sorted(interfaces_list)))
 
-                if is_linux:
+                if preferred_platform == "linux":
                     break
                 elif lib_location.lower().endswith("64.dll"):
                     # We break if we found a 64.dll file because sometimes x64 games have both versions, whereas x86
@@ -4358,15 +4463,12 @@ def add_emulator(
     output_dir: str | None,
     game_dir: str | None,
     extracted_files_path: str | None,
-    is_linux: bool,
     include_dll: list[str],
+    preferred_platform: EmuSupportedPlatform,
 ) -> None:
     logger.info("Adding emulator...")
 
-    if is_linux:
-        emu_files_path: str = os.path.join(tools_path, "linux", "gbe_fork_experimental")
-    else:
-        emu_files_path: str = os.path.join(tools_path, "windows", "gbe_fork_experimental")
+    emu_files_path: str = os.path.join(tools_path, preferred_platform, "gbe_fork_experimental")
 
     if lib_locations is None:
         logger.info("Copying sound files...")
@@ -4403,7 +4505,7 @@ def add_emulator(
         x86: bool = False
 
         for lib_location in full_lib_locations:
-            if is_linux:
+            if preferred_platform == "linux":
                 bitness = get_elf_lib_bitness(path=lib_location)
 
                 if bitness == 64:
@@ -4440,7 +4542,7 @@ def add_emulator(
 
         libs_to_add: list[tuple[str, str, str, str, str]] = []
 
-        if is_linux:
+        if preferred_platform == "linux":
             STEAMAPI64_LIB_NAME = STEAMAPI_SO_NAME
             STEAMCLIENT64_LIB_NAME = STEAMCLIENT_SO_NAME
             STEAMAPI_LIB_NAME = STEAMAPI_SO_NAME
