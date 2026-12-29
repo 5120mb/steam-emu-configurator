@@ -1,6 +1,8 @@
 import os
 import tempfile
-from typing import Any
+from typing import (
+    Any,
+)
 
 from pydantic import (
     BaseModel,
@@ -8,7 +10,10 @@ from pydantic import (
     field_validator,
 )
 
-from custom_types.common import OutputDirRelations
+from custom_types.common import (
+    EmuSupportedPlatform,
+    OutputDirRelations,
+)
 from models.steam import SteamStatInfo
 
 
@@ -74,6 +79,9 @@ class AppConfig(BaseModel, validate_assignment=True):
 
     include_dll: list[str]
 
+    prefer_linux: bool
+    prefer_windows: bool
+
     @field_validator("output_dir", "orig_output_dir", "game_dir", "package_dir", mode="after")
     @classmethod
     def sanitize_path(
@@ -129,6 +137,9 @@ class MinAppConfig(BaseModel, validate_assignment=True):
 
     include_dll: list[str]
 
+    prefer_linux: bool
+    prefer_windows: bool
+
 
 class CacheOptions(BaseModel, validate_assignment=True):
     cache_game_info: bool
@@ -168,6 +179,8 @@ class GameDetails(BaseModel, validate_assignment=True):
     appid: str | None
     buildid: str | None = None
     is_linux: bool = False
+    is_windows: bool = False
+    preferred_platform: EmuSupportedPlatform = "linux"
 
 
 class DataFile(BaseModel, validate_assignment=True):

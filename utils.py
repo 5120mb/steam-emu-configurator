@@ -21,6 +21,7 @@ from tempfile import mkdtemp
 from typing import (
     Callable,
     Iterable,
+    Literal,
     overload,
 )
 
@@ -1580,3 +1581,26 @@ def parse_emu_config_args(args: Namespace) -> ParseEmuConfigArgsResult:
         "ec_overlay": ec_overlay,
         "ec_user": ec_user,
     }
+
+
+def choose_emu_platform(
+    is_linux: bool,
+    is_windows: bool,
+    prefer_linux: bool,
+    prefer_windows: bool,
+) -> Literal["linux", "windows"]:
+    if is_linux and is_windows:
+        if prefer_linux:
+            return "linux"
+        elif prefer_windows:
+            return "windows"
+        elif SYSTEM_PLATFORM == "linux":
+            return "linux"
+        elif SYSTEM_PLATFORM == "windows":
+            return "windows"
+        else:
+            return "windows"
+    elif is_linux:
+        return "linux"
+    else:
+        return "windows"
