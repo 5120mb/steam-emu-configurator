@@ -287,7 +287,6 @@ GH_STATS_PACKAGE_URL = "https://api.github.com/repos/Nemirtingas/games-infos-dat
 GH_STATS_PACKAGE_REPO_URL = "https://github.com/Nemirtingas/games-infos-datas"
 
 GIT_FOR_WINDOWS_URL = "https://api.github.com/repos/git-for-windows/git/releases/latest"
-GIT_FOR_WINDOWS_NAME = r"PortableGit-.+-64-bit\.7z\.exe"
 
 CACHE_DELETING_SIGNAL = "deleting-cache"
 
@@ -302,17 +301,19 @@ if sys.maxsize > 2 ** 32:
 else:
     SYSTEM_BITNESS = 32
 
-SYSTEM_ARCH = platform.machine().lower()
+detected_system_arch = platform.machine().lower()
 
-match SYSTEM_ARCH:
+match detected_system_arch:
     case "amd64" | "x86_64":
         SYSTEM_ARCH = "amd64"
     case "i386" | "i686":
         SYSTEM_ARCH = "x86"
     case "arm64" | "aarch64":
         SYSTEM_ARCH = "arm64"
+    case "arm" | "armv7l":
+        SYSTEM_ARCH = "arm"
     case _:
-        raise RuntimeError(f"Unsupported architecture: {SYSTEM_ARCH}")
+        raise RuntimeError(f"Unsupported architecture: {detected_system_arch}")
 
 if SYSTEM_PLATFORM == "windows":
     SEVENZIP_EXE_NAME = "7z.exe"

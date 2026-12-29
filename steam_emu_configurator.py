@@ -1301,6 +1301,12 @@ def main() -> None:
         action="store_true",
     )
 
+    parser.add_argument(
+        "--no-system-path-for-tools",
+        action="store_true",
+        help="Don't use the system PATH environment variable to look for the tools.",
+    )
+
     # noinspection PyTypeChecker
     parser.add_argument(
         "--log-level",
@@ -1479,6 +1485,7 @@ def start_configuration(
             do_not_ask=app_config.do_not_ask,
             tools_path=app_config.tools_path,
             archive_password=app_config.archive_password,
+            no_system_path_for_tools=app_config.no_system_path_for_tools,
         )
 
         game_details.appid = ids_result["appid"]
@@ -1493,6 +1500,7 @@ def start_configuration(
                 package_dir=app_config.package_dir,
                 tools_path=app_config.tools_path,
                 archive_password=app_config.archive_password,
+                no_system_path_for_tools=app_config.no_system_path_for_tools,
             )
 
             runtime_data.acf_files = found_acf_files
@@ -1535,6 +1543,7 @@ def start_configuration(
             archive_password=app_config.archive_password,
             prefer_linux=app_config.prefer_linux,
             prefer_windows=app_config.prefer_windows,
+            no_system_path_for_tools=app_config.no_system_path_for_tools,
         )
 
         app_config.output_dir = output_dir_data["output_dir"]
@@ -1551,6 +1560,7 @@ def start_configuration(
                 directory_to_compress=runtime_data.directory_to_compress,
                 compressed_filename=app_config.compressed_filename,
                 tools_path=app_config.tools_path,
+                no_system_path_for_tools=app_config.no_system_path_for_tools,
             )
 
         logger.debug("Creating output directory...")
@@ -1587,6 +1597,7 @@ def start_configuration(
                     fallback_to_steam=app_config.fallback_to_steam,
                     cache_opts=cache_opts,
                     lang_opts=lang_opts,
+                    no_system_path_for_tools=app_config.no_system_path_for_tools,
                 )
 
                 if fallback_language_used:
@@ -1621,6 +1632,7 @@ def start_configuration(
             cache_opts=cache_opts,
             lang_opts=lang_opts,
             user_provided_emu_config=user_provided_emu_config,
+            no_system_path_for_tools=app_config.no_system_path_for_tools,
         )
 
         if app_config.include_emulator:
@@ -1633,6 +1645,7 @@ def start_configuration(
                 extracted_files_path=runtime_data.extracted_files_path,
                 include_dll=app_config.include_dll,
                 preferred_platform=game_details.preferred_platform,
+                no_system_path_for_tools=app_config.no_system_path_for_tools,
             )
 
         if achievements_thread is not None and achievements_thread.is_alive():
@@ -1651,6 +1664,7 @@ def start_configuration(
                         directory_to_compress=runtime_data.directory_to_compress,
                         tools_path=app_config.tools_path,
                         compressed_filename=app_config.compressed_filename,
+                        no_system_path_for_tools=app_config.no_system_path_for_tools,
                     )
             elif app_config.game_dir is not None:
                 logger.warning(
@@ -1694,6 +1708,7 @@ def handle_stat_and_achievements(
     fallback_to_steam: bool,
     cache_opts: CacheOptions,
     lang_opts: LanguageOptions,
+    no_system_path_for_tools: bool,
 ) -> tuple[threading.Thread | None, bool]:
     stat_info: SteamStatInfo | None = None
     fallback_language_used = lang_opts.fallback_language_used
@@ -1743,6 +1758,7 @@ def handle_stat_and_achievements(
                 tools_path=tools_path,
                 appid=appid,
                 fallback_to_steam=fallback_to_steam,
+                no_system_path_for_tools=no_system_path_for_tools,
             )
 
     return achievements_thread, fallback_language_used
@@ -1754,6 +1770,7 @@ def get_appid_and_buildid(
     do_not_ask: bool,
     tools_path: str,
     archive_password: str | None,
+    no_system_path_for_tools: bool,
 ) -> ExtractOrAskIdsResult:
     """
     Retrieve the app ID and build ID from either the game or package directories.
@@ -1763,6 +1780,7 @@ def get_appid_and_buildid(
         package_dir=package_dir,
         tools_path=tools_path,
         archive_password=archive_password,
+        no_system_path_for_tools=no_system_path_for_tools,
     )
 
     if ids_result["appid"] is None:
@@ -1803,6 +1821,7 @@ def set_output_directory(
     archive_password: str | None,
     prefer_linux: bool,
     prefer_windows: bool,
+    no_system_path_for_tools: bool,
 ) -> OutputDirResult:
     if output_dir is None:
         logger.info("Trying to infer output directory...")
@@ -1816,6 +1835,7 @@ def set_output_directory(
             archive_password=archive_password,
             prefer_linux=prefer_linux,
             prefer_windows=prefer_windows,
+            no_system_path_for_tools=no_system_path_for_tools,
         )
 
         logger.debug(
@@ -1838,6 +1858,7 @@ def set_output_directory(
                 archive_password=archive_password,
                 prefer_linux=prefer_linux,
                 prefer_windows=prefer_windows,
+                no_system_path_for_tools=no_system_path_for_tools,
             )
         else:
             if STEAM_SETTINGS_FOLDER_NAME_PATTERN.search(os.path.basename(output_dir)) is not None:
@@ -1859,6 +1880,7 @@ def set_output_directory(
                 fail_if_no_dll=fail_if_no_dll,
                 tools_path=tools_path,
                 archive_password=archive_password,
+                no_system_path_for_tools=no_system_path_for_tools,
             )
 
             preferred_platform = choose_emu_platform(
@@ -1905,6 +1927,7 @@ def extract_configuration_package(
     directory_to_compress: str | None,
     compressed_filename: str,
     tools_path: str,
+    no_system_path_for_tools: bool,
 ) -> None:
     if directory_to_compress is None:
         return
@@ -1916,7 +1939,7 @@ def extract_configuration_package(
 
     logger.info("Extracting existing configuration package...")
 
-    sevenzip_path = ensure_sevenzip(tools_path=tools_path)
+    sevenzip_path = ensure_sevenzip(tools_path=tools_path, no_system_path_for_tools=no_system_path_for_tools)
 
     if sevenzip_path is None:
         logger.error("Couldn't download 7-zip, aborting...")
@@ -1957,6 +1980,7 @@ def get_ids(
     package_dir: str | None,
     tools_path: str,
     archive_password: str | None,
+    no_system_path_for_tools: bool,
 ) -> ExtractIdsResult:
     """
     Search for the app ID and build ID in the package files or the steam_appid.txt file in the game directory.
@@ -1983,6 +2007,7 @@ def get_ids(
             package_dir=package_dir,
             tools_path=tools_path,
             archive_password=archive_password,
+            no_system_path_for_tools=no_system_path_for_tools,
         )
     else:
         logger.critical("No package directory or game directory was specified. Exiting...")
@@ -2015,6 +2040,7 @@ def extract_ids_from_package_dir(
     package_dir: str,
     tools_path: str,
     archive_password: str | None,
+    no_system_path_for_tools: bool,
 ) -> ExtractIdsResult:
     """
         Extract the app ID and build ID from the provided package directory.
@@ -2031,6 +2057,7 @@ def extract_ids_from_package_dir(
         package_dir=package_dir,
         tools_path=tools_path,
         archive_password=archive_password,
+        no_system_path_for_tools=no_system_path_for_tools,
     )
 
     extracted_appid = result["appid"]
@@ -2166,6 +2193,7 @@ def extract_ids_from_compressed_package_files(
     package_dir: str,
     tools_path: str,
     archive_password: str | None,
+    no_system_path_for_tools: bool,
     no_appid_search: Literal[True],
 ) -> str | None:
     ...
@@ -2176,6 +2204,7 @@ def extract_ids_from_compressed_package_files(
     package_dir: str,
     tools_path: str,
     archive_password: str | None,
+    no_system_path_for_tools: bool,
     no_appid_search: Literal[False] = ...,
 ) -> ExtractFromPackageFilesResult:
     ...
@@ -2185,6 +2214,7 @@ def extract_ids_from_compressed_package_files(
     package_dir: str,
     tools_path: str,
     archive_password: str | None,
+    no_system_path_for_tools: bool,
     no_appid_search: bool = False,
 ) -> (ExtractFromPackageFilesResult | str |
       None):
@@ -2201,6 +2231,7 @@ def extract_ids_from_compressed_package_files(
         directory=package_dir,
         tools_path=tools_path,
         archive_password=archive_password,
+        no_system_path_for_tools=no_system_path_for_tools,
     )
 
     if tmp_dir is None:
@@ -2242,6 +2273,7 @@ def extract_from_package_files(
     directory: str,
     tools_path: str,
     archive_password: str | None,
+    no_system_path_for_tools: bool,
 ) -> str | None:
     """
     Extracts all the found .dll, .so, and .acf files from the found package file in the provided directory.
@@ -2255,7 +2287,10 @@ def extract_from_package_files(
         logger.info("No compressed file was found...")
         return None
 
-    sevenzip_path = ensure_sevenzip(tools_path=tools_path)
+    sevenzip_path = ensure_sevenzip(
+        tools_path=tools_path,
+        no_system_path_for_tools=no_system_path_for_tools,
+    )
     if sevenzip_path is None:
         logger.critical("Couldn't download 7-zip, aborting...")
         sys.exit(2)
@@ -2304,6 +2339,7 @@ def get_output_dir(
     archive_password: str | None,
     prefer_linux: bool,
     prefer_windows: bool,
+    no_system_path_for_tools: bool,
 ) -> OutputDirResult:
     """
     Build the output directory path from scratch.
@@ -2321,6 +2357,7 @@ def get_output_dir(
             fail_if_no_dll=fail_if_no_dll,
             tools_path=tools_path,
             archive_password=archive_password,
+            no_system_path_for_tools=no_system_path_for_tools,
         )
 
         preferred_platform = choose_emu_platform(
@@ -2383,6 +2420,7 @@ def get_output_dir(
             fail_if_no_dll=fail_if_no_dll,
             tools_path=tools_path,
             archive_password=archive_password,
+            no_system_path_for_tools=no_system_path_for_tools,
         )
 
         preferred_platform = choose_emu_platform(
@@ -2440,6 +2478,7 @@ def force_output_dir(
     archive_password: str | None,
     prefer_linux: bool,
     prefer_windows: bool,
+    no_system_path_for_tools: bool,
 ) -> OutputDirResult:
     logger.info("Determining output directory from base...")
 
@@ -2465,6 +2504,7 @@ def force_output_dir(
         fail_if_no_dll=fail_if_no_dll,
         tools_path=tools_path,
         archive_password=archive_password,
+        no_system_path_for_tools=no_system_path_for_tools,
     )
 
     extracted_files_path = result["extracted_files_path"]
@@ -2543,6 +2583,7 @@ def get_steam_lib_location(
     fail_if_no_dll: bool,
     tools_path: str,
     archive_password: str | None,
+    no_system_path_for_tools: bool,
 ) -> GetSteamLibLocationResult:
     """
     Retrieves all locations where a Steam DLL/SO file is found.
@@ -2566,6 +2607,7 @@ def get_steam_lib_location(
                 package_dir=package_dir,
                 archive_password=archive_password,
                 no_appid_search=True,
+                no_system_path_for_tools=no_system_path_for_tools,
             )
 
         if extracted_files_path is not None:
@@ -3736,6 +3778,7 @@ def write_stats(
     tools_path: str,
     appid: str,
     fallback_to_steam: bool,
+    no_system_path_for_tools: bool,
 ) -> None:
     logger.info("Writing stats...")
 
@@ -3748,6 +3791,7 @@ def write_stats(
             tools_path=tools_path,
             appid=appid,
             fallback_to_steam=fallback_to_steam,
+            no_system_path_for_tools=no_system_path_for_tools,
         )
 
     if stats is None:
@@ -3824,11 +3868,12 @@ def get_stats_from_gh(
     tools_path: str,
     appid: str,
     fallback_to_steam: bool,
+    no_system_path_for_tools: bool,
 ) -> set[GameStat] | None:
     global unnamed_stat_counter
     logger.info("Getting stats from GitHub...")
 
-    if not update_gh_stats_package(tools_path=tools_path):
+    if not update_gh_stats_package(tools_path=tools_path, no_system_path_for_tools=no_system_path_for_tools):
         logger.critical("Aborting...")
         sys.exit(9)
 
@@ -3895,7 +3940,10 @@ def get_stats_from_gh(
     return game_stats
 
 
-def update_gh_stats_package(tools_path: str) -> bool:
+def update_gh_stats_package(
+    tools_path: str,
+    no_system_path_for_tools: bool,
+) -> bool:
     current_version = read_file_content(os.path.join(tools_path, "stats_last_version"))
     latest_check = read_file_content(os.path.join(tools_path, "stats_last_check"))
 
@@ -3915,7 +3963,7 @@ def update_gh_stats_package(tools_path: str) -> bool:
         logger.debug("File \"stats_last_check\" not found.")
 
     if current_version is None:
-        return download_gh_stats_package(tools_path=tools_path)
+        return download_gh_stats_package(tools_path=tools_path, no_system_path_for_tools=no_system_path_for_tools)
     else:
         if latest_check is not None:
             if abs(time.time() - float(latest_check)) < abs(24 * 60 * 60):
@@ -3926,7 +3974,11 @@ def update_gh_stats_package(tools_path: str) -> bool:
 
         if current_version != latest_version:
             logger.info("Updating GitHub stats package...")
-            return download_gh_stats_package(tools_path=tools_path, latest_push=latest_version)
+            return download_gh_stats_package(
+                tools_path=tools_path,
+                latest_push=latest_version,
+                no_system_path_for_tools=no_system_path_for_tools,
+            )
         else:
             logger.info("No update found for GitHub stats package.")
             with open(os.path.join(tools_path, "stats_last_check"), "w", encoding="utf-8") as stream:
@@ -3936,6 +3988,7 @@ def update_gh_stats_package(tools_path: str) -> bool:
 
 def download_gh_stats_package(
     tools_path: str,
+    no_system_path_for_tools: bool,
     latest_push: str | None = None,
 ) -> bool:
     logger.info("Downloading GitHub stats package...")
@@ -3960,7 +4013,7 @@ def download_gh_stats_package(
         if latest_push is None:
             return False
 
-        git_path = get_git_path(tools_path=tools_path)
+        git_path = get_git_path(tools_path=tools_path, no_system_path_for_tools=no_system_path_for_tools)
 
         if git_path is None:
             logger.critical("Couldn't get git, aborting...")
@@ -4050,6 +4103,7 @@ def get_emu_config_app(
     cache_opts: CacheOptions,
     lang_opts: LanguageOptions,
     ec_app: ParsedUserProvidedEmuConfigApp | None,
+    no_system_path_for_tools: bool,
 ) -> EmuConfigApp:
     if ec_app is not None and ec_app.app__general is not None:
         emu_config_app_general = EmuConfigAppGeneral.model_validate(ec_app.app__general.model_dump())
@@ -4069,6 +4123,7 @@ def get_emu_config_app(
         cache_opts=cache_opts,
         lang_opts=lang_opts,
         unlock_all=dlc_unlock_all_user_provided,
+        no_system_path_for_tools=no_system_path_for_tools,
     )
 
     if ec_app is not None and ec_app.app__dlcs is not None:
@@ -4230,6 +4285,7 @@ def write_emu_config(
     cache_opts: CacheOptions,
     lang_opts: LanguageOptions,
     user_provided_emu_config: ParseEmuConfigArgsResult,
+    no_system_path_for_tools: bool,
 ) -> None:
     logger.info("Writing emulator configuration...")
 
@@ -4246,6 +4302,7 @@ def write_emu_config(
         cache_opts=cache_opts,
         lang_opts=lang_opts,
         ec_app=ec_app,
+        no_system_path_for_tools=no_system_path_for_tools,
     )
 
     emu_config_main: EmuConfigMain = get_emu_config_main(ec_main=ec_main)
@@ -4309,10 +4366,11 @@ def get_dlc_config_from_gh_pkg(
     cache_opts: CacheOptions,
     lang_opts: LanguageOptions,
     unlock_all: Literal[0, 1] | None,
+    no_system_path_for_tools: bool,
 ) -> EmuConfigAppDLC:
     logger.info("Getting DLC configuration from GH stats package...")
 
-    if not update_gh_stats_package(tools_path=tools_path):
+    if not update_gh_stats_package(tools_path=tools_path, no_system_path_for_tools=no_system_path_for_tools):
         logger.critical("Aborting...")
         sys.exit(9)
 
@@ -4465,6 +4523,7 @@ def add_emulator(
     extracted_files_path: str | None,
     include_dll: list[str],
     preferred_platform: EmuSupportedPlatform,
+    no_system_path_for_tools: bool,
 ) -> None:
     logger.info("Adding emulator...")
 
@@ -4479,7 +4538,7 @@ def add_emulator(
         logger.error("No DLL/SO location found, can't add emulator, bitness is unknown.")
         return
 
-    if not update_emulator(tools_path=tools_path):
+    if not update_emulator(tools_path=tools_path, no_system_path_for_tools=no_system_path_for_tools):
         logger.error("Failed to get the emulator, aborting...")
         sys.exit(2)
 
@@ -4772,10 +4831,14 @@ def compress_config(
     directory_to_compress: str,
     tools_path: str,
     compressed_filename: str,
+    no_system_path_for_tools: bool,
 ) -> None:
     logger.info("Compressing configuration...")
 
-    sevenzip_path: str | None = ensure_sevenzip(tools_path=tools_path)
+    sevenzip_path: str | None = ensure_sevenzip(
+        tools_path=tools_path,
+        no_system_path_for_tools=no_system_path_for_tools,
+    )
 
     if sevenzip_path is None:
         logger.error("Couldn't get 7-zip.")
@@ -4845,6 +4908,7 @@ def retrieve_acf_files(
     package_dir: str,
     tools_path: str,
     archive_password: str | None,
+    no_system_path_for_tools: bool,
 ) -> tuple[set[str], str | None]:
     """
     Retrieve the ACF files, and optionally the temp extraction path, from the provided package directory.
@@ -4865,6 +4929,7 @@ def retrieve_acf_files(
             directory=package_dir,
             tools_path=tools_path,
             archive_password=archive_password,
+            no_system_path_for_tools=no_system_path_for_tools,
         )
 
         if tmp_dir is not None:

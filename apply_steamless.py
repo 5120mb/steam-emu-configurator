@@ -58,6 +58,8 @@ class Config(BaseModel):
     compress_output: bool
     compressed_file_name: str | None
 
+    no_system_path_for_tools: bool
+
     @field_validator(
         "package_path",
         "game_path",
@@ -131,6 +133,11 @@ def main():
         required=False,
         help="Compressed output file name.",
         type=str,
+    )
+    parser.add_argument(
+        "--no-system-path-for-tools",
+        action="store_true",
+        help="Don't use the system PATH environment variable to look for the tools.",
     )
 
     # noinspection PyTypeChecker
@@ -218,7 +225,10 @@ def main():
 def start_processing(config: Config) -> None:
     logger.info("Starting...")
 
-    sevenzip_path = ensure_sevenzip(tools_path=config.tools_path)
+    sevenzip_path = ensure_sevenzip(
+        tools_path=config.tools_path,
+        no_system_path_for_tools=config.no_system_path_for_tools,
+    )
 
     if sevenzip_path is None:
         logger.critical("Couldn't get 7-zip, aborting...")
