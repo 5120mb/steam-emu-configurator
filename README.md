@@ -27,7 +27,8 @@ usage: steam-emu-configurator.exe [-h] [-v] [--help-advanced] [--appid APPID] [-
                                  [--compressed-filename COMPRESSED_FILENAME] [--skip-achievements] [--skip-stats]
                                  [--update-config-package] [--add-user-config] [--cache-game-info]
                                  [--cache-location CACHE_LOCATION] [--force-achievement-icon-download]
-                                 [--copy-cache-back] [--include-dll [INCLUDE_DLL ...]]
+                                 [--copy-cache-back] [--include-dll [INCLUDE_DLL ...]] [--prefer-linux]
+                                 [--prefer-windows] [--no-system-path-for-tools]
                                  [--log-level {TRACE,DEBUG,INFO,SUCCESS,WARNING,ERROR,CRITICAL}] [--log-file LOG_FILE]
 
 Build Steam emulator configuration
@@ -87,6 +88,10 @@ Options:
                         cache location. This is only useful when updating old configs
   --include-dll [INCLUDE_DLL ...]
                         Include the specified DLL/SO files into the configuration for the emulator to load.
+  --prefer-linux        Prefer Linux for the platform to use for the emulator. Only if Linux is detected.
+  --prefer-windows      Prefer Windows for the platform to use for the emulator. Only if Windows is detected.
+  --no-system-path-for-tools
+                        Don't use the system PATH environment variable to look for the tools.
   --log-level {TRACE,DEBUG,INFO,SUCCESS,WARNING,ERROR,CRITICAL}
                         How much stuff is logged.
   --log-file LOG_FILE   Where to store the log file. By default in the program dir.
@@ -151,6 +156,9 @@ We can cache the game info and achievement icon files with `--cache-game-info` a
 with `--cache-location`. We can also force the download of the achievements' icon files with
 `--force-achievement-icon-download` to bypass the cached files, this will not refresh the cached data though.
 
+In the small chance a game includes both Linux and Windows library files you can specify which one to use with
+`--prefer-linux` and `--prefer-windows`, if nothing is specified the current system is used with Windows as a fallback.
+
 And finally, we can specify the log level and the log file with `--log-level` and `--log-file` respectively.
 
 > [!WARNING]
@@ -168,3 +176,16 @@ You should carefully read the help before using any of the arguments.
 
 Almost all options can be configured with arguments, there are some that are not yet implemented related to the
 appearance of the overlay.
+
+---
+
+## Contributing
+
+Bug fix pull requests are welcome. Before implementing a feature, please open an issue to discuss it with me first. I
+rarely accept feature PRs that haven’t been discussed beforehand, and may close them without review. Even after
+discussion, I may decide not to implement them.
+
+You may use whatever help you want, but do not submit LLM-generated code or PR descriptions. Contributions must reflect
+your own work and understanding.
+
+PRs containing LLM-generated code or descriptions will not be accepted and will be closed without review.
