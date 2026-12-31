@@ -17,7 +17,9 @@ class AllowExtraStrBaseModel(BaseModel):
 
 
 class ErrorOccurred(BaseModel, validate_assignment=True):
-    value: bool = False
+    # don't allow the value to be below zero, if we subtract is because we already increased it otherwise it's a bug
+    # thus it can't ever be below zero
+    number_of_errors: int = Field(default=0, ge=0)
 
 
 class FrozenModel(BaseModel):

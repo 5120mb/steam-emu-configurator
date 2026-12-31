@@ -193,7 +193,7 @@ NEW_LINE: Literal["\n", "\r\n"] | None = None
 def error_sink(message):
     record = message.record
     if record["level"].no >= logger.level("ERROR").no:
-        error_occurred.value = True
+        error_occurred.number_of_errors += 1
 
 
 def _build_emu_config_args(parser: AdvancedArgumentParser) -> None:
@@ -1444,7 +1444,7 @@ def main() -> None:
             user_provided_emu_config=user_provided_emu_config,
         )
 
-        if error_occurred.value:
+        if error_occurred.number_of_errors > 0:
             sys.exit(9)
     finally:
         SESSION.close()
@@ -3709,6 +3709,10 @@ def download_achievements(
                         )
 
                         color_icon_be_verbose = True
+
+                        # error_occurred already increased its number of errors because of the 404, we have to
+                        # decrease it in case it is successful so the app doesn't exit with the wrong exit code.
+                        error_occurred.number_of_errors -= 1
             else:
                 logger.error(f"Error downloading color icon for \"{achievement.name}\".")
                 achievement_info.icon = None
@@ -3770,6 +3774,10 @@ def download_achievements(
                         )
 
                         gray_icon_be_verbose = True
+
+                        # error_occurred already increased its number of errors because of the 404, we have to
+                        # decrease it in case it is successful so the app doesn't exit with the wrong exit code.
+                        error_occurred.number_of_errors -= 1
             else:
                 logger.warning(
                     f"Error downloading gray icon for {achievement.name}. Converting from color icon to "
