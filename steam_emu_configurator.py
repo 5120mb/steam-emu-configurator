@@ -3662,8 +3662,10 @@ def download_achievements(
                 logger.debug(f"Skipping achievement {achievement_info.name} because it's already downloaded.")
                 continue
 
-        if not cache_opts.force_achievement_icon_download and cache_opts.cache_game_info and os.path.isfile(
-            color_icon_cache_path,
+        if (
+            not cache_opts.force_achievement_icon_download and
+            cache_opts.cache_game_info and
+            os.path.isfile(color_icon_cache_path)
         ):
             logger.debug(f"Using cached color icon file: {color_icon_cache_path}")
 
@@ -3672,6 +3674,7 @@ def download_achievements(
             logger.error(f"Color icon not available for achievement: {achievement.name}.")
             achievement_info.icon = None
         else:
+            color_icon_be_verbose: bool = False
             retries = 0
             while retries < 2:
                 try:
@@ -3690,20 +3693,30 @@ def download_achievements(
                     if cache_opts.cache_game_info:
                         custom_copy(file_path_color, color_icon_cache_path)
 
+                    if color_icon_be_verbose:
+                        logger.success(f"Successfully downloaded color icon for \"{achievement.name}\".")
+
                     break
-                except HTTPError:
-                    # Fix Steam old achievement URLs, they seem to have updated the domain but are still serving old
-                    # cached data
-                    achievement.icon = achievement.icon.replace(
-                        "https://steamcdn-a.akamaihd.net/steamcommunity/public/",
-                        "https://shared.fastly.steamstatic.com/community_assets/",
-                    )
+                except HTTPError as err:
+                    if err.response is not None and err.response.status_code == 404:
+                        # Fix Steam old achievement URLs, they seem to have updated the domain but are still serving old
+                        # cached data
+                        logger.info(f"Fixing old achievement URL for \"{achievement.name}\" color icon and retrying...")
+
+                        achievement.icon = achievement.icon.replace(
+                            "https://steamcdn-a.akamaihd.net/steamcommunity/public/",
+                            "https://shared.fastly.steamstatic.com/community_assets/",
+                        )
+
+                        color_icon_be_verbose = True
             else:
                 logger.error(f"Error downloading color icon for \"{achievement.name}\".")
                 achievement_info.icon = None
 
-        if not cache_opts.force_achievement_icon_download and cache_opts.cache_game_info and os.path.isfile(
-            gray_icon_cache_path,
+        if (
+            not cache_opts.force_achievement_icon_download and
+            cache_opts.cache_game_info and
+            os.path.isfile(gray_icon_cache_path)
         ):
             logger.debug(f"Using cached gray icon file: {gray_icon_cache_path}")
 
@@ -3722,6 +3735,7 @@ def download_achievements(
             else:
                 achievement_info.icongray = None
         else:
+            gray_icon_be_verbose: bool = False
             retries = 0
             while retries < 2:
                 try:
@@ -3740,14 +3754,22 @@ def download_achievements(
                     if cache_opts.cache_game_info:
                         custom_copy(file_path_gray, gray_icon_cache_path)
 
+                    if gray_icon_be_verbose:
+                        logger.success(f"Successfully downloaded gray icon for \"{achievement.name}\".")
+
                     break
-                except HTTPError:
-                    # Fix Steam old achievement URLs, they seem to have updated the domain but are still serving old
-                    # cached data
-                    achievement.icongray = achievement.icongray.replace(
-                        "https://steamcdn-a.akamaihd.net/steamcommunity/public/",
-                        "https://shared.fastly.steamstatic.com/community_assets/",
-                    )
+                except HTTPError as err:
+                    if err.response is not None and err.response.status_code == 404:
+                        # Fix Steam old achievement URLs, they seem to have updated the domain but are still serving old
+                        # cached data
+                        logger.info(f"Fixing old achievement URL for \"{achievement.name}\" gray icon and retrying...")
+
+                        achievement.icongray = achievement.icongray.replace(
+                            "https://steamcdn-a.akamaihd.net/steamcommunity/public/",
+                            "https://shared.fastly.steamstatic.com/community_assets/",
+                        )
+
+                        gray_icon_be_verbose = True
             else:
                 logger.warning(
                     f"Error downloading gray icon for {achievement.name}. Converting from color icon to "
