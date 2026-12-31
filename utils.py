@@ -964,6 +964,9 @@ def delete_old_caches(
         logger.debug("Already deleting old caches...")
         sys.exit(0)
 
+    if not os.path.exists(cache_path):
+        return
+
     open(signal_path, "w", encoding="utf-8").close()
 
     try:
