@@ -682,7 +682,7 @@ def download_steamless(
 
             break
         except HTTPError as e:
-            if e.response.status_code == 404:
+            if e.response is not None and e.response.status_code == 404:
                 logger.error(f"Failed to download Steamless {release_version} because the file was not found.")
                 return False
 
