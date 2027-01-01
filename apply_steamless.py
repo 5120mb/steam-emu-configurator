@@ -631,9 +631,9 @@ def get_latest_steamless(
 
     json_response: dict = response.json()
 
-    latest_version = json_response["tag_name"]
+    latest_version: str = json_response["tag_name"]
 
-    if current_version is not None and latest_version == current_version:
+    if latest_version == current_version:
         logger.info("Steamless is already up to date.")
 
         with open(os.path.join(tools_path, "last-steamless-check"), "w", encoding="utf-8") as stream:
