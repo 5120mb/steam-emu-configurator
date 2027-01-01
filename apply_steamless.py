@@ -702,8 +702,7 @@ def download_steamless(
 
     with open(download_path, "wb") as stream:
         for chunk in stream_response.iter_content(4096):
-            if chunk is not None:
-                stream.write(chunk)
+            stream.write(chunk)
 
     online_mtime: str | None = stream_response.headers.get("last-modified")
     if online_mtime is not None:
