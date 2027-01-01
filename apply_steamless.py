@@ -88,7 +88,7 @@ __version__ = "0.7.0"
 def error_sink(message):
     record = message.record
     if record["level"].no >= logger.level("ERROR").no:
-        error_occurred.value = True
+        error_occurred.number_of_errors += 1
 
 
 def main():
@@ -220,6 +220,9 @@ def main():
     load_data_file()
 
     start_processing(config=config)
+
+    if error_occurred.number_of_errors > 0:
+        sys.exit(9)
 
 
 def start_processing(config: Config) -> None:
