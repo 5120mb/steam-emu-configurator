@@ -458,8 +458,7 @@ def get_emulator(
 
         with open(asset_to_download["compressed_file_path"], "wb") as stream:
             for chunk in stream_response.iter_content(4096):
-                if chunk is not None:
-                    stream.write(chunk)
+                stream.write(chunk)
 
         online_mtime: str | None = stream_response.headers.get("last-modified")
         if online_mtime is not None:
@@ -1487,8 +1486,7 @@ def download_data(
     with (get_with_retry(url=download_url, allow_redirects=True, stream=True) as stream_response,
           open(output, "wb") as file_stream):
         for chunk in stream_response.iter_content(4096):
-            if chunk is not None:
-                file_stream.write(chunk)
+            file_stream.write(chunk)
 
         if set_modtime:
             online_mtime: str | None = stream_response.headers.get("last-modified")
