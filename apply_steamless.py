@@ -82,7 +82,7 @@ PROGRAM_DIR: str = get_program_dir()
 
 error_occurred = ErrorOccurred()
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 
 def error_sink(message):
