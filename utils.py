@@ -1059,7 +1059,10 @@ def get_with_retry(
                 raise
 
             if tries == max_tries:
-                logger.error(f"Failed to get response from {url}. HTTP error code: {err.response.status_code}")
+                logger.error(
+                    f"Failed to get response from {url} and max retries reached. HTTP error code: "
+                    f"{err.response.status_code}",
+                )
                 logger.opt(exception=True).debug("Traceback:")
 
                 raise
